@@ -73,6 +73,13 @@ Singleton {
             category: "Appearance"
         },
         {
+            id: "browsers",
+            label: I18n.noop("Browsers"),
+            icon: "\u{f05a9}",
+            description: I18n.noop("Page text size and font for every Chromium and Firefox browser, kept the same in both"),
+            category: "Appearance"
+        },
+        {
             id: "gtk",
             label: I18n.noop("GTK & Qt"),
             icon: "\u{f108}",

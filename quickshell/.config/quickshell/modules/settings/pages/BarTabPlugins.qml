@@ -16,24 +16,37 @@ ColumnLayout {
     // page, which no longer builds the widgets until the tab is opened)
     Component.onCompleted: OmarchyBarWidgets.refresh()
 
+    // ===================== OMARCHY'S OWN BAR =====================
+    // The honest version of this tab. Omarchy's bar widgets are not QML Orvix
+    // can draw: they import qs.Commons and qs.Ui and extend a BarWidget base
+    // that live only inside Omarchy's shell tree ("module qs.Commons is not
+    // installed" everywhere else). So this tab configures Omarchy's bar, and
+    // says so, instead of pretending the widgets could appear in Orvix's.
     SettingsGroup {
         visible: OmarchyBarWidgets.available
-        title: I18n.tr("Omarchy's bar widgets")
+        title: I18n.tr("Omarchy's own bar")
 
         InfoRow {
-            label: I18n.tr("Available")
-            value: OmarchyBarWidgets.shellRunning ? I18n.tr("%1 from Omarchy, %2 installed, %3 on Omarchy's bar", OmarchyBarWidgets.omarchyWidgets.length, OmarchyBarWidgets.communityWidgets.length, OmarchyBarWidgets.addedCount) : I18n.tr("%1 from Omarchy, %2 installed", OmarchyBarWidgets.omarchyWidgets.length, OmarchyBarWidgets.communityWidgets.length)
+            label: I18n.tr("Where these live")
+            value: I18n.tr("On Omarchy's bar, not Orvix's. Its widgets are built on Omarchy's own QML modules, so Orvix cannot draw them — but Omarchy's shell can run alongside Orvix and draw just that bar.")
         }
 
         InfoRow {
-            visible: OmarchyBarWidgets.available && !OmarchyBarWidgets.shellRunning
-            label: I18n.tr("Where they show")
-            value: I18n.tr("They draw on Omarchy's bar, not Orvix's. Start Omarchy's shell to switch them, and hide its bar in Settings › System › Omarchy if you only want its plugins.")
+            label: I18n.tr("Right now")
+            value: OmarchyService.shellRunning ? (OmarchyService.omarchyBarHidden ? I18n.tr("Omarchy's shell is running, its bar hidden — %1 widgets are on it", OmarchyBarWidgets.addedCount) : I18n.tr("Omarchy's shell is running with its bar showing — two bars", )) : I18n.tr("Omarchy's shell isn't running, so its bar is not on screen")
+        }
+
+        // One click to the thing the tab is about
+        ToggleRow {
+            label: I18n.tr("Show Omarchy's bar")
+            description: OmarchyService.omarchyBarHidden ? I18n.tr("On: Omarchy's bar appears next to Orvix's. Turn Orvix's own bar off in Behavior if you want only this one.") : I18n.tr("Off: Orvix keeps the only bar, and Omarchy's widgets stay off screen")
+            checked: !OmarchyService.omarchyBarHidden
+            onToggled: value => OmarchyService.setHideOmarchyBar(!value)
         }
 
         SettingRow {
             visible: OmarchyBarWidgets.available
-            label: I18n.tr("Refresh")
+            label: I18n.tr("Refresh the list")
             description: I18n.tr("Read Omarchy's catalogue and what is on its bar again")
             enabled: !OmarchyBarWidgets.loading
 
@@ -49,6 +62,29 @@ ColumnLayout {
             visible: OmarchyBarWidgets.error !== ""
             label: I18n.tr("Problem")
             value: OmarchyBarWidgets.error
+        }
+    }
+
+    // The same features, natively on Orvix's bar, where Orvix has them
+    SettingsGroup {
+        title: I18n.tr("The same, on Orvix's bar")
+
+        InfoRow {
+            label: I18n.tr("Built in")
+            value: I18n.tr("Network, Bluetooth, audio, battery, clock, tray and workspaces already draw on Orvix's bar: Widgets, Center and Tray above. They are Orvix's own, so they work with Omarchy absent.")
+        }
+
+        SettingRow {
+            label: I18n.tr("Where they are")
+            description: I18n.tr("Widgets: launcher and workspaces. Center: clock, media, system, weather, keyboard layout. Tray: the system tray and its items.")
+
+            ActionButton {
+                text: I18n.tr("Open")
+                onClicked: {
+                    StateService.set("bar.settingsTab", "widgets");
+                    SettingsService.open("bar");
+                }
+            }
         }
     }
 

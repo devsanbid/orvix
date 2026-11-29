@@ -203,6 +203,8 @@ Warning: modules/settings/pages/BarTabPlugins.qml: Warnings occurred while impor
 Warning: modules/settings/pages/BarTabTray.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/BarTabWidgets.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/BrightnessPage.qml: Warnings occurred while importing path "../../../components/": [import]
+Warning: modules/settings/pages/BrowsersPage.qml: Unqualified access [unqualified]
+Warning: modules/settings/pages/BrowsersPage.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/ClipboardPage.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/ColorEditRow.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/CursorPage.qml: Warnings occurred while importing path "../../../components/": [import]

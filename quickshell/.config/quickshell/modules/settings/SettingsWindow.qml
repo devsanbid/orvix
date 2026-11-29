@@ -60,6 +60,7 @@ FloatingWindow {
             cursor: cursorPage,
             icons: iconsPage,
             gtk: gtkPage,
+            browsers: browsersPage,
             bar: barPage,
             plugins: pluginsPage,
             launcher: launcherPage,
@@ -404,6 +405,11 @@ FloatingWindow {
     Component {
         id: pluginsPage
         PluginsPage {}
+    }
+
+    Component {
+        id: browsersPage
+        BrowsersPage {}
     }
 
     Component {
