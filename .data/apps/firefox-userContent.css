@@ -1,0 +1,62 @@
+/* Orvix theme for Firefox's about: pages - generated, edits are lost. */
+
+@-moz-document url-prefix("about:"), url("chrome://browser/content/blanktab.html") {
+  :root {
+    --orvix-background: {{background}};
+    --orvix-surface: {{surface0}};
+    --orvix-surface-alt: {{surface1}};
+    --orvix-foreground: {{foreground}};
+    --orvix-muted: {{muted}};
+    --orvix-accent: {{accent}};
+    --orvix-accent-text: {{background}};
+    --orvix-selection: {{selection}};
+    --orvix-border: {{surface2}};
+    --orvix-font: {{font_css}};
+
+    --in-content-page-background: var(--orvix-background) !important;
+    --in-content-page-color: var(--orvix-foreground) !important;
+    --in-content-text-color: var(--orvix-foreground) !important;
+    --in-content-deemphasized-text: var(--orvix-muted) !important;
+    --in-content-box-background: var(--orvix-surface) !important;
+    --in-content-box-background-odd: var(--orvix-surface-alt) !important;
+    --in-content-box-border-color: var(--orvix-border) !important;
+    --in-content-border-color: var(--orvix-border) !important;
+    --in-content-button-background: var(--orvix-surface) !important;
+    --in-content-button-background-hover: var(--orvix-surface-alt) !important;
+    --in-content-button-background-active: var(--orvix-selection) !important;
+    --in-content-primary-button-background: var(--orvix-accent) !important;
+    --in-content-primary-button-text-color: var(--orvix-accent-text) !important;
+    --in-content-link-color: var(--orvix-accent) !important;
+    --in-content-link-color-hover: var(--orvix-accent) !important;
+    --in-content-link-color-active: var(--orvix-accent) !important;
+    --in-content-focus-outline-color: var(--orvix-accent) !important;
+    --in-content-selected-text: var(--orvix-accent-text) !important;
+    --newtab-background-color: var(--orvix-background) !important;
+    --newtab-text-primary-color: var(--orvix-foreground) !important;
+    --newtab-primary-action-background: var(--orvix-accent) !important;
+    --newtab-card-background-color: var(--orvix-surface) !important;
+    --newtab-card-border-color: var(--orvix-border) !important;
+    --newtab-element-hover-color: var(--orvix-surface-alt) !important;
+    --newtab-element-active-color: var(--orvix-selection) !important;
+    font-family: var(--orvix-font) !important;
+  }
+
+  body,
+  page,
+  .main-content,
+  #background {
+    background-color: var(--orvix-background) !important;
+    color: var(--orvix-foreground) !important;
+  }
+
+  a,
+  .text-link,
+  .learn-more-link {
+    color: var(--orvix-accent) !important;
+  }
+
+  ::selection {
+    background-color: var(--orvix-selection) !important;
+    color: var(--orvix-foreground) !important;
+  }
+}

@@ -5,8 +5,8 @@ theme = noctalia
 config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 config-file = ?"~/.config/ghostty/current-theme.conf"
 
-# Font
-font-family = "JetBrainsMono Nerd Font"
+# The family is written into current-theme.conf, so it follows Settings ›
+# Typography. The size stays here.
 font-style = Regular
 font-size = 24
 

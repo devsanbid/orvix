@@ -13,8 +13,8 @@
             "desktop": "kitty"
         },
         "fileManager": {
-            "command": "dolphin",
-            "desktop": "org.kde.dolphin"
+            "command": "orvix-files",
+            "desktop": "orvix-files"
         },
         "browser": {
             "command": "zen-browser",

@@ -61,6 +61,16 @@ hl.window_rule({
     center = true,
 })
 
+-- Orvix Files upload and save windows (plugins/orvix-files). The folder
+-- browser is class orvix-files and stays tiled.
+hl.window_rule({
+    name  = "orvix-files-dialog",
+    match = { class = "^(orvix-files-dialog)$" },
+
+    float  = true,
+    center = true,
+})
+
 -- Terminals the shell opens for orvix commands (orvix update, sudo installs):
 -- default-apps.sh term --float gives them this class
 hl.window_rule({

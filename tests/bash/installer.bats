@@ -161,13 +161,13 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     done
     [ ! -e "$DRY/.zshrc" ]
     run log
-    assert_line "review Links: hyprland, quickshell, kitty, nvim, zsh, tmux, local, fastfetch, kde, theming"
+    assert_line "review Links: hyprland, quickshell, kitty, ghostty, nvim, zsh, fish, tmux, local, fastfetch, kde, theming"
     assert_line "review Backup: ~/.zshrc"
     assert_line --regexp '^  to ~/\.orvix-backup/[0-9]{8}-[0-9]{6}$'
     run find "$DRY/.orvix-backup" -name .zshrc
     assert_output --partial ".zshrc"
     assert_equal "$(jq -c .system.stow "$DRY/.config/quickshell/state.json")" \
-        '["hyprland","quickshell","kitty","nvim","zsh","tmux","local","fastfetch","kde","theming"]'
+        '["hyprland","quickshell","kitty","ghostty","nvim","zsh","fish","tmux","local","fastfetch","kde","theming"]'
     # Neovim's qmlls: the empty file Quickshell fills
     [ -f "$DRY/.config/quickshell/.qmlls.ini" ] && [ ! -s "$DRY/.config/quickshell/.qmlls.ini" ]
 }
@@ -183,7 +183,7 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     for pkg in hyprland quickshell nvim local; do
         assert_line --partial "[dry-run] stow -d $REPO -t $DRY -R $pkg"
     done
-    for pkg in kitty zsh tmux fastfetch kde theming; do
+    for pkg in kitty ghostty zsh fish tmux fastfetch kde theming; do
         refute_line --partial "-R $pkg"
     done
     assert_equal "$(jq -c .system.stow "$ORVIX_STATE_FILE")" '["hyprland","quickshell","nvim","local"]'
@@ -248,7 +248,7 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     hybrid
     run install --packages terminal
     assert_success
-    assert_line --partial "[dry-run] sudo pacman -S --needed --noconfirm zsh tmux fastfetch"
+    assert_line --partial "[dry-run] sudo pacman -S --needed --noconfirm zsh fish ghostty tmux fastfetch"
     refute_line --partial "hyprland uwsm"
 }
 

@@ -27,7 +27,7 @@ in_stow() {
     assert_output "$(printf '%s\n' hyprland quickshell nvim local)"
 
     run in_stow 'stow_packages theming terminal'
-    assert_output "$(printf '%s\n' hyprland quickshell kitty zsh tmux local fastfetch kde theming)"
+    assert_output "$(printf '%s\n' hyprland quickshell kitty ghostty zsh fish tmux local fastfetch kde theming)"
 }
 
 @test "stow_packages: every category gives every package, in STOW_DIRS order" {

@@ -55,3 +55,7 @@ __pycache__/
 # fish's own variable store (written by fish, machine-specific; it used to be
 # tracked and carried another account's paths)
 fish/.config/fish/fish_variables
+
+# Backups app-themes.sh takes before rewriting a config (the user's original,
+# kept beside the file so a theme change can be undone)
+*.orvix-bak

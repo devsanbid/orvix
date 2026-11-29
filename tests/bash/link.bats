@@ -50,7 +50,9 @@ recorded() { jq -c .system.stow "$ORVIX_STATE_FILE"; }
     assert_line --regexp '^  ○ nvim +editor +~/\.config/nvim, ~/\.clang-format$'
     assert_line --regexp '^  ○ zsh +terminal +~/\.zshrc, ~/\.p10k\.zsh$'
     assert_line --regexp '^  ○ kde +theming +~/\.config/kdeglobals$'
-    assert_equal "${#lines[@]}" 10
+    # hyprland, quickshell, kitty, ghostty, nvim, zsh, fish, tmux, local,
+    # fastfetch, kde, theming
+    assert_equal "${#lines[@]}" 12
 }
 
 @test "link: the user's files to the backup, the links made, the record kept" {

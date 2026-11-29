@@ -41,7 +41,7 @@ More than 30 pages: appearance, bar, launcher, dashboard, lock screen, monitors,
 <td width="33%" valign="top">
 
 **Themes that reach every app**<br>
-13 presets, Material You from the wallpaper, or the theme Omarchy is already using. Switching fades the shell and Hyprland's borders and recolors kitty, Ghostty, Neovim, GTK/Qt and Zen Browser.
+13 presets, Material You from the wallpaper, or the theme Omarchy is already using. Switching fades the shell and Hyprland's borders and recolors kitty, Ghostty, Alacritty, Neovim, VS Code, Cursor, Sublime Text, Zed, Firefox, Chromium-family browsers, GTK/Qt, Zen Browser and the Omarchy apps that read the desktop palette.
 
 </td>
 <td width="33%" valign="top">
@@ -157,7 +157,10 @@ good guest on a machine that also has [Omarchy](https://omarchy.org) installed.
   is running and how many shell plugins are installed.
 - **Themes both ways, one direction at a time.** Orvix can follow Omarchy's
   current theme (colors, light/dark, borders) through its own palette, or leave
-  it alone. Changing a theme from Orvix does not edit Omarchy's files.
+  it alone. Packaged themes and a theme you wrote are never edited. While
+  Orvix is driving the colors, Folio, Omacut, Omaview, Omawrite, Omacalc,
+  Omasnap, Hype, Monologue and Signed follow the palette written into
+  Omarchy's live theme snapshot; `omarchy theme set` replaces that snapshot.
 - **GTK, through Omarchy's own command.** "Use Omarchy's GTK settings" runs
   `omarchy-theme-set-gnome`; Orvix never writes under `/usr/share/omarchy`.
 - **One bar, if you ask.** Settings › System › Omarchy › *Skip Orvix's bar when
@@ -428,6 +431,7 @@ skipped silently. `tests/bash/doctor.bats` covers the health checks.
   tool's starting point
 - [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell):
   inspiration for the installer's TUI layout and its questions before installing
+- [Pinax](https://github.com/tacit-os/tacit), Tacit's files app: the layout and keys of Orvix Files
 - [Omarchy](https://omarchy.org): the desktop Orvix is built to coexist with
 - [Quickshell](https://quickshell.org), [Hyprland](https://hypr.land),
   [matugen](https://github.com/InioX/matugen),

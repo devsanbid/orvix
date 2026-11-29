@@ -12,6 +12,18 @@ with the rename.
 
 ### Added
 
+- **Files, from Pinax.** `plugins/orvix-files` is the file manager: Pinax's rail, list, grid and Choose bar, in the Orvix palette and font. It is the folder handler and the XDG file chooser, so folders and upload dialogs open there. `plugins/orvix-files/bin/use-as-default.sh` switches a machine that still uses Dolphin or Folio.
+- **The Orvix font in the same apps.** Settings › Typography's family is written
+  to VS Code, Cursor, Sublime Text, Zed, Alacritty, Kitty, Ghostty, Firefox's
+  chrome, GTK, Qt and the fontconfig `monospace` alias that the Omarchy apps
+  follow. Each app keeps the size it already had.
+- **The Orvix palette in the editors and browsers.** A theme change recolors
+  VS Code, VSCodium and Cursor, Sublime Text, Zed, Alacritty, Firefox and the
+  Chromium-family browsers (Chromium, Chrome, Edge, Brave), plus the Omarchy
+  apps that read the live palette (Folio, Omacut, Omaview, Omawrite, Omacalc,
+  Omasnap, Hype, Monologue, Signed). Each edited config is backed up once as
+  `<file>.orvix-bak`. While Orvix is following Omarchy, Omarchy's snapshot is
+  left alone. Firefox reads the new colors at its next start.
 - **`orvix doctor` and Settings › System › Health.** One set of checks (in
   `.data/orvix-cli/lib/doctor.sh`) for Hyprland and its config, Quickshell, the
   wallpaper daemon, the polkit agent, the clipboard, the theme files and

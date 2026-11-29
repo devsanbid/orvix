@@ -1,0 +1,199 @@
+{
+  "name": "Orvix",
+  "variables": {
+    "background": "{{background}}",
+    "foreground": "{{foreground}}",
+    "accent": "{{accent}}",
+    "surface": "{{surface0}}",
+    "surface_alt": "{{surface1}}",
+    "selection": "{{selection}}",
+    "muted": "{{muted}}",
+    "red": "{{red}}",
+    "green": "{{green}}",
+    "yellow": "{{yellow}}",
+    "orange": "{{orange}}",
+    "blue": "{{blue}}",
+    "magenta": "{{magenta}}",
+    "cyan": "{{cyan}}"
+  },
+  "globals": {
+    "background": "var(background)",
+    "foreground": "var(foreground)",
+    "caret": "var(accent)",
+    "selection": "var(selection)",
+    "selection_foreground": "var(foreground)",
+    "selection_border": "var(accent)",
+    "inactive_selection": "var(surface_alt)",
+    "inactive_selection_foreground": "var(muted)",
+    "line_highlight": "var(surface)",
+    "line_diff_added": "var(green)",
+    "line_diff_modified": "var(yellow)",
+    "line_diff_deleted": "var(red)",
+    "find_highlight": "var(selection)",
+    "find_highlight_foreground": "var(foreground)",
+    "gutter": "var(background)",
+    "gutter_foreground": "var(muted)",
+    "gutter_foreground_highlight": "var(foreground)",
+    "accent": "var(accent)",
+    "invisibles": "var(muted)",
+    "brackets_foreground": "var(muted)",
+    "bracket_contents_foreground": "var(muted)",
+    "tags_foreground": "var(accent)",
+    "highlight": "var(surface_alt)",
+    "highlight_foreground": "var(foreground)",
+    "shadow": "#00000040"
+  },
+  "rules": [
+    {
+      "name": "Comment",
+      "scope": "comment, punctuation.definition.comment",
+      "foreground": "var(muted)",
+      "font_style": "italic"
+    },
+    {
+      "name": "String",
+      "scope": "string, punctuation.definition.string",
+      "foreground": "var(green)"
+    },
+    {
+      "name": "String escape",
+      "scope": "constant.character.escape",
+      "foreground": "var(cyan)"
+    },
+    {
+      "name": "Number",
+      "scope": "constant.numeric",
+      "foreground": "var(orange)"
+    },
+    {
+      "name": "Constant",
+      "scope": "constant, support.constant, variable.other.constant",
+      "foreground": "var(orange)"
+    },
+    {
+      "name": "Language constant",
+      "scope": "constant.language",
+      "foreground": "var(orange)"
+    },
+    {
+      "name": "Keyword",
+      "scope": "keyword, storage, storage.type, storage.modifier",
+      "foreground": "var(magenta)"
+    },
+    {
+      "name": "Operator",
+      "scope": "keyword.operator, punctuation.operator",
+      "foreground": "var(accent)"
+    },
+    {
+      "name": "Function",
+      "scope": "entity.name.function, support.function, meta.function-call",
+      "foreground": "var(blue)"
+    },
+    {
+      "name": "Method",
+      "scope": "entity.name.function.member, meta.method-call",
+      "foreground": "var(blue)"
+    },
+    {
+      "name": "Class",
+      "scope": "entity.name.class, entity.name.type.class, entity.name.struct",
+      "foreground": "var(yellow)"
+    },
+    {
+      "name": "Type",
+      "scope": "entity.name.type, support.type, support.class, storage.type.primitive",
+      "foreground": "var(yellow)"
+    },
+    {
+      "name": "Interface",
+      "scope": "entity.name.interface",
+      "foreground": "var(yellow)"
+    },
+    {
+      "name": "Namespace",
+      "scope": "entity.name.namespace, entity.name.module",
+      "foreground": "var(blue)"
+    },
+    {
+      "name": "Variable",
+      "scope": "variable, variable.parameter, variable.other",
+      "foreground": "var(foreground)"
+    },
+    {
+      "name": "Property",
+      "scope": "variable.other.property, variable.other.object.property, support.variable.property",
+      "foreground": "var(cyan)"
+    },
+    {
+      "name": "Parameter",
+      "scope": "variable.parameter",
+      "foreground": "var(cyan)"
+    },
+    {
+      "name": "Tag",
+      "scope": "entity.name.tag",
+      "foreground": "var(red)"
+    },
+    {
+      "name": "Attribute",
+      "scope": "entity.other.attribute-name",
+      "foreground": "var(yellow)"
+    },
+    {
+      "name": "Punctuation",
+      "scope": "punctuation, punctuation.separator, punctuation.terminator",
+      "foreground": "var(muted)"
+    },
+    {
+      "name": "Invalid",
+      "scope": "invalid, invalid.illegal",
+      "foreground": "var(background)",
+      "background": "var(red)"
+    },
+    {
+      "name": "Markup heading",
+      "scope": "markup.heading",
+      "foreground": "var(accent)",
+      "font_style": "bold"
+    },
+    {
+      "name": "Markup bold",
+      "scope": "markup.bold",
+      "foreground": "var(orange)",
+      "font_style": "bold"
+    },
+    {
+      "name": "Markup italic",
+      "scope": "markup.italic",
+      "foreground": "var(cyan)",
+      "font_style": "italic"
+    },
+    {
+      "name": "Markup link",
+      "scope": "markup.underline.link",
+      "foreground": "var(blue)"
+    },
+    {
+      "name": "Markup quote",
+      "scope": "markup.quote",
+      "foreground": "var(muted)",
+      "font_style": "italic"
+    },
+    {
+      "name": "Diff added",
+      "scope": "markup.inserted",
+      "foreground": "var(green)"
+    },
+    {
+      "name": "Diff removed",
+      "scope": "markup.deleted",
+      "foreground": "var(red)"
+    },
+    {
+      "name": "Diff changed",
+      "scope": "markup.changed",
+      "foreground": "var(yellow)"
+    }
+  ]
+}

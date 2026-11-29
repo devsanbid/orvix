@@ -1,0 +1,141 @@
+/* Orvix theme for Firefox - generated, edits are lost.
+ * Firefox reads userChrome.css at startup; restart it to see changes. */
+
+:root {
+  --orvix-background: {{background}};
+  --orvix-surface: {{surface0}};
+  --orvix-surface-alt: {{surface1}};
+  --orvix-foreground: {{foreground}};
+  --orvix-muted: {{muted}};
+  --orvix-accent: {{accent}};
+  --orvix-accent-text: {{background}};
+  --orvix-selection: {{selection}};
+  --orvix-border: {{surface2}};
+  --orvix-font: {{font_css}};
+
+  --toolbar-bgcolor: var(--orvix-background) !important;
+  --toolbar-color: var(--orvix-foreground) !important;
+  --lwt-accent-color: var(--orvix-background) !important;
+  --lwt-text-color: var(--orvix-foreground) !important;
+  --lwt-toolbar-field-background-color: var(--orvix-surface) !important;
+  --lwt-toolbar-field-color: var(--orvix-foreground) !important;
+  --lwt-toolbar-field-border-color: var(--orvix-border) !important;
+  --lwt-toolbar-field-focus: var(--orvix-surface) !important;
+  --lwt-toolbar-field-focus-color: var(--orvix-foreground) !important;
+  --lwt-toolbarbutton-icon-fill: var(--orvix-foreground) !important;
+  --lwt-toolbarbutton-hover-background: var(--orvix-surface-alt) !important;
+  --lwt-toolbarbutton-active-background: var(--orvix-selection) !important;
+  --lwt-selected-tab-background-color: var(--orvix-surface) !important;
+  --tab-selected-bgcolor: var(--orvix-surface) !important;
+  --tab-selected-textcolor: var(--orvix-foreground) !important;
+  --tab-selected-line: var(--orvix-accent) !important;
+  --tab-loading-fill: var(--orvix-accent) !important;
+  --arrowpanel-background: var(--orvix-surface) !important;
+  --arrowpanel-color: var(--orvix-foreground) !important;
+  --arrowpanel-border-color: var(--orvix-border) !important;
+  --panel-background: var(--orvix-surface) !important;
+  --panel-color: var(--orvix-foreground) !important;
+  --panel-border-color: var(--orvix-border) !important;
+  --urlbar-box-bgcolor: var(--orvix-surface-alt) !important;
+  --urlbar-box-text-color: var(--orvix-foreground) !important;
+  --urlbar-box-hover-bgcolor: var(--orvix-selection) !important;
+  --urlbar-box-hover-text-color: var(--orvix-foreground) !important;
+  --urlbarView-highlight-background: var(--orvix-accent) !important;
+  --urlbarView-highlight-color: var(--orvix-accent-text) !important;
+  --urlbarView-hover-background: var(--orvix-surface-alt) !important;
+  --urlbarView-separator-color: var(--orvix-border) !important;
+  --sidebar-background-color: var(--orvix-background) !important;
+  --sidebar-text-color: var(--orvix-foreground) !important;
+  --sidebar-border-color: var(--orvix-border) !important;
+  --newtab-background-color: var(--orvix-background) !important;
+  --newtab-text-primary-color: var(--orvix-foreground) !important;
+  --newtab-primary-action-background: var(--orvix-accent) !important;
+  --in-content-page-background: var(--orvix-background) !important;
+  --in-content-page-color: var(--orvix-foreground) !important;
+  --in-content-primary-button-background: var(--orvix-accent) !important;
+  --in-content-primary-button-text-color: var(--orvix-accent-text) !important;
+  --in-content-border-color: var(--orvix-border) !important;
+  --focus-outline-color: var(--orvix-accent) !important;
+  --link-color: var(--orvix-accent) !important;
+  --link-color-hover: var(--orvix-accent) !important;
+  --link-color-active: var(--orvix-accent) !important;
+}
+
+#navigator-toolbox,
+#TabsToolbar,
+#nav-bar,
+#PersonalToolbar,
+#sidebar-box,
+#sidebar-header {
+  background-color: var(--orvix-background) !important;
+  color: var(--orvix-foreground) !important;
+  border-color: var(--orvix-border) !important;
+  font-family: var(--orvix-font) !important;
+}
+
+#navigator-toolbox {
+  border-bottom: 1px solid var(--orvix-border) !important;
+}
+
+.tabbrowser-tab .tab-background {
+  border-radius: 6px !important;
+}
+
+.tabbrowser-tab[selected] .tab-background {
+  background-color: var(--orvix-surface) !important;
+  box-shadow: inset 0 -2px 0 var(--orvix-accent) !important;
+}
+
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+  background-color: var(--orvix-surface-alt) !important;
+}
+
+#urlbar-background,
+#searchbar {
+  background-color: var(--orvix-surface) !important;
+  border: 1px solid var(--orvix-border) !important;
+  border-radius: 8px !important;
+}
+
+#urlbar[focused] > #urlbar-background {
+  border-color: var(--orvix-accent) !important;
+  box-shadow: 0 0 0 1px var(--orvix-accent) !important;
+}
+
+#urlbar-input,
+#searchbar input {
+  color: var(--orvix-foreground) !important;
+}
+
+#urlbar-input::placeholder {
+  color: var(--orvix-muted) !important;
+}
+
+toolbarbutton,
+.toolbarbutton-1 {
+  color: var(--orvix-foreground) !important;
+}
+
+toolbarbutton:hover,
+.toolbarbutton-1:hover {
+  background-color: var(--orvix-surface-alt) !important;
+}
+
+menupopup,
+panel {
+  --panel-background: var(--orvix-surface) !important;
+  --panel-color: var(--orvix-foreground) !important;
+  --panel-border-color: var(--orvix-border) !important;
+}
+
+menuitem:hover,
+menu:hover {
+  background-color: var(--orvix-accent) !important;
+  color: var(--orvix-accent-text) !important;
+}
+
+#statuspanel-label {
+  background-color: var(--orvix-surface) !important;
+  color: var(--orvix-foreground) !important;
+  border-color: var(--orvix-border) !important;
+}
