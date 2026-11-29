@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""xdg-desktop-portal FileChooser backend for Orvix Files.
+
+The desktop portal asks this process to open, save, or pick a folder.
+Each ask launches Orvix Files (Pinax's window, in Orvix colors) and
+returns the paths the window writes. Also owns FileManager1 when the
+name is free, so "show in folder" opens the same window.
+
+Derived from the Pinax pick flow in tacit-os/tacit (GPL-3.0) and the
+org.freedesktop.impl.portal.FileChooser interface.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gio", "2.0")
+gi.require_version("GLib", "2.0")
+from gi.repository import Gio, GLib
+
+BUS_NAME = "org.freedesktop.impl.portal.desktop.orvix"
+OBJECT_PATH = "/org/freedesktop/portal/desktop"
+FM_NAME = "org.freedesktop.FileManager1"
+FM_PATH = "/org/freedesktop/FileManager1"
+
+INTROSPECTION = """
+<node>
+  <interface name="org.freedesktop.impl.portal.FileChooser">
+    <method name="OpenFile">
+      <arg type="o" name="handle" direction="in"/>
+      <arg type="s" name="app_id" direction="in"/>
+      <arg type="s" name="parent_window" direction="in"/>
+      <arg type="s" name="title" direction="in"/>
+      <arg type="a{sv}" name="options" direction="in"/>
+      <arg type="u" name="response" direction="out"/>
+      <arg type="a{sv}" name="results" direction="out"/>
+    </method>
+    <method name="SaveFile">
+      <arg type="o" name="handle" direction="in"/>
+      <arg type="s" name="app_id" direction="in"/>
+      <arg type="s" name="parent_window" direction="in"/>
+      <arg type="s" name="title" direction="in"/>
+      <arg type="a{sv}" name="options" direction="in"/>
+      <arg type="u" name="response" direction="out"/>
+      <arg type="a{sv}" name="results" direction="out"/>
+    </method>
+    <method name="SaveFiles">
+      <arg type="o" name="handle" direction="in"/>
+      <arg type="s" name="app_id" direction="in"/>
+      <arg type="s" name="parent_window" direction="in"/>
+      <arg type="s" name="title" direction="in"/>
+      <arg type="a{sv}" name="options" direction="in"/>
+      <arg type="u" name="response" direction="out"/>
+      <arg type="a{sv}" name="results" direction="out"/>
+    </method>
+    <property name="version" type="u" access="read"/>
+  </interface>
+  <interface name="org.freedesktop.impl.portal.Request">
+    <method name="Close"/>
+  </interface>
+  <interface name="org.freedesktop.FileManager1">
+    <method name="ShowFolders">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+    <method name="ShowItems">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+    <method name="ShowItemProperties">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+  </interface>
+</node>
+"""
+
+
+def unwrap(value):
+    if isinstance(value, GLib.Variant):
+        return value.unpack()
+    return value
+
+
+def path_from_ay(value) -> str:
+    value = unwrap(value)
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        raw = value
+    elif isinstance(value, bytearray):
+        raw = bytes(value)
+    elif isinstance(value, list):
+        raw = bytes(int(b) & 0xFF for b in value)
+    elif isinstance(value, str):
+        return value.split("\x00", 1)[0]
+    else:
+        return ""
+    return raw.split(b"\x00", 1)[0].decode("utf-8", "surrogateescape")
+
+
+def path_to_uri(path: str) -> str:
+    absolute = os.path.abspath(path)
+    return "file://" + urllib.parse.quote(absolute)
+
+
+def uri_to_path(uri: str) -> str:
+    if uri.startswith("file://"):
+        return urllib.parse.unquote(uri[7:])
+    return uri
+
+
+def strip_mnemonic(label: str) -> str:
+    out = []
+    i = 0
+    while i < len(label):
+        if label[i] == "_" and i + 1 < len(label):
+            out.append(label[i + 1])
+            i += 2
+        else:
+            out.append(label[i])
+            i += 1
+    return "".join(out)
+
+
+def filters_from(options: dict) -> list[dict]:
+    raw = unwrap(options.get("filters")) or []
+    parsed = []
+    for item in raw:
+        name, rules = item[0], item[1]
+        globs = []
+        for rule in rules:
+            kind, pattern = int(rule[0]), str(rule[1])
+            if kind == 0:
+                globs.append(pattern)
+            else:
+                globs.extend(mimes_to_globs(pattern))
+        parsed.append({"name": str(name), "globs": globs})
+    return parsed
+
+
+def mimes_to_globs(mime: str) -> list[str]:
+    known = {
+        "image/*": ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.svg", "*.bmp", "*.avif"],
+        "image/png": ["*.png"],
+        "image/jpeg": ["*.jpg", "*.jpeg"],
+        "text/plain": ["*.txt"],
+        "application/pdf": ["*.pdf"],
+        "video/*": ["*.mp4", "*.mkv", "*.webm", "*.mov"],
+        "audio/*": ["*.mp3", "*.flac", "*.wav", "*.ogg"],
+    }
+    return known.get(mime, [])
+
+
+def default_choices(options: dict) -> list[tuple[str, str]]:
+    raw = unwrap(options.get("choices")) or []
+    chosen = []
+    for item in raw:
+        cid = str(item[0])
+        selected = str(item[3]) if len(item) > 3 else ""
+        chosen.append((cid, selected))
+    return chosen
+
+
+def pretty_app(app_id: str) -> str:
+    if not app_id:
+        return ""
+    name = app_id.split(".")[-1].replace("-", " ").replace("_", " ")
+    return name[:1].upper() + name[1:] if name else app_id
+
+
+class Portal:
+    def __init__(self, picker: str | None = None) -> None:
+        self.picker = picker or os.environ.get("ORVIX_FILES_PICKER", "orvix-files")
+        self.node = Gio.DBusNodeInfo.new_for_xml(INTROSPECTION)
+        self.chooser = self.node.lookup_interface("org.freedesktop.impl.portal.FileChooser")
+        self.request_iface = self.node.lookup_interface("org.freedesktop.impl.portal.Request")
+        self.fm_iface = self.node.lookup_interface("org.freedesktop.FileManager1")
+        self.conn: Gio.DBusConnection | None = None
+        self.jobs: dict[str, dict] = {}
+        self.loop = GLib.MainLoop()
+
+    def serve(self) -> None:
+        self.conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.conn.register_object(OBJECT_PATH, self.chooser, self.on_method, self.on_get, None)
+        Gio.bus_own_name_on_connection(
+            self.conn,
+            BUS_NAME,
+            Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE,
+            None,
+            self.on_name_lost,
+        )
+        # Show-in-folder. Do not steal the name from a manager that already has it.
+        Gio.bus_own_name_on_connection(
+            self.conn,
+            FM_NAME,
+            Gio.BusNameOwnerFlags.NONE,
+            self.on_fm_acquired,
+            None,
+        )
+        self.loop.run()
+
+    def on_name_lost(self, *_args) -> None:
+        print("orvix-files-portal: lost the portal name", file=sys.stderr)
+        self.loop.quit()
+
+    def on_fm_acquired(self, connection, _name) -> None:
+        connection.register_object(FM_PATH, self.fm_iface, self.on_fm_method, None, None)
+
+    def on_get(self, _conn, _sender, _path, _iface, prop):
+        if prop == "version":
+            return GLib.Variant("u", 4)
+        return None
+
+    def on_fm_method(self, _conn, _sender, _path, _iface, method, params, invocation):
+        uris, _startup = params.unpack()
+        paths = [uri_to_path(u) for u in uris]
+        if method == "ShowFolders":
+            for folder in paths:
+                self.spawn_browse(folder if os.path.isdir(folder) else os.path.dirname(folder), "")
+        else:
+            for path in paths:
+                folder = path if os.path.isdir(path) else os.path.dirname(path)
+                select = "" if os.path.isdir(path) else os.path.basename(path)
+                self.spawn_browse(folder or os.path.expanduser("~"), select)
+        invocation.return_value(None)
+
+    def spawn_browse(self, folder: str, select: str) -> None:
+        request = {"mode": "browse", "folder": folder or os.path.expanduser("~"), "select": select}
+        fd, name = tempfile.mkstemp(prefix="orvix-files-", suffix=".json")
+        os.close(fd)
+        Path(name).write_text(json.dumps(request), encoding="utf-8")
+        env = os.environ.copy()
+        env["ORVIX_FILES_REQUEST"] = name
+        try:
+            subprocess.Popen([self.picker], env=env, start_new_session=True)
+        except OSError as exc:
+            print(f"orvix-files-portal: {exc}", file=sys.stderr)
+
+    def on_method(self, _conn, _sender, _path, _iface, method, params, invocation):
+        handle, app_id, _parent, title, options = [unwrap(v) for v in params.unpack()]
+        options = options or {}
+        if not isinstance(options, dict):
+            options = {}
+        mode = {"OpenFile": "open", "SaveFile": "save", "SaveFiles": "savefiles"}.get(method, "open")
+        if unwrap(options.get("directory")):
+            mode = "folder"
+        folder = path_from_ay(options.get("current_folder")) or path_from_ay(options.get("current_file"))
+        if folder and os.path.isfile(folder):
+            folder = os.path.dirname(folder)
+        if not folder or not os.path.isdir(folder):
+            folder = os.path.expanduser("~")
+        names = []
+        for raw in unwrap(options.get("files")) or []:
+            names.append(path_from_ay(raw))
+        result_fd, result_path = tempfile.mkstemp(prefix="orvix-files-result-", suffix=".json")
+        os.close(result_fd)
+        request = {
+            "mode": mode,
+            "folder": folder,
+            "title": title or "",
+            "accept": strip_mnemonic(str(unwrap(options.get("accept_label")) or "")),
+            "multiple": bool(unwrap(options.get("multiple"))),
+            "name": str(unwrap(options.get("current_name")) or (names[0] if names else "")),
+            "files": [n for n in names if n],
+            "asker": pretty_app(str(app_id or "")),
+            "filters": filters_from(options),
+            "result": result_path,
+        }
+        req_fd, req_path = tempfile.mkstemp(prefix="orvix-files-request-", suffix=".json")
+        os.close(req_fd)
+        Path(req_path).write_text(json.dumps(request), encoding="utf-8")
+        job = {
+            "invocation": invocation,
+            "method": method,
+            "options": options,
+            "result": result_path,
+            "request": req_path,
+            "proc": None,
+            "done": False,
+            "reg": None,
+        }
+        self.jobs[handle] = job
+        assert self.conn is not None
+        job["reg"] = self.conn.register_object(handle, self.request_iface, self.on_request, None, None)
+        env = os.environ.copy()
+        env["ORVIX_FILES_REQUEST"] = req_path
+        try:
+            proc = subprocess.Popen([self.picker], env=env, start_new_session=True)
+        except OSError as exc:
+            self.finish(handle, 2, [], error=str(exc))
+            return
+        job["proc"] = proc
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, self.on_exit, handle)
+
+    def on_request(self, _conn, _sender, path, _iface, method, _params, invocation):
+        if method == "Close":
+            self.cancel(path)
+        invocation.return_value(None)
+
+    def cancel(self, handle: str) -> None:
+        job = self.jobs.get(handle)
+        if not job or job["done"]:
+            return
+        proc = job.get("proc")
+        if proc and proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except OSError:
+                proc.terminate()
+        self.finish(handle, 1, [])
+
+    def on_exit(self, _pid, _status, handle: str) -> None:
+        job = self.jobs.get(handle)
+        if not job or job["done"]:
+            return
+        try:
+            data = json.loads(Path(job["result"]).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            self.finish(handle, 2, [])
+            return
+        response = int(data.get("response", 2))
+        paths = [str(p) for p in data.get("paths", [])]
+        self.finish(handle, response, paths, filter_index=data.get("filter"))
+
+    def finish(self, handle: str, response: int, paths: list[str], filter_index=None, error: str = "") -> None:
+        job = self.jobs.get(handle)
+        if not job or job["done"]:
+            return
+        job["done"] = True
+        if error:
+            print(f"orvix-files-portal: {error}", file=sys.stderr)
+        uris = []
+        if response == 0:
+            uris = [path_to_uri(p) for p in paths if p]
+            if job["method"] == "SaveFile" and len(uris) != 1:
+                response = 1 if not uris else 0
+            if job["method"] != "SaveFile" and not uris:
+                response = 1
+        results = {"uris": GLib.Variant("as", uris if response == 0 else [])}
+        try:
+            choices = default_choices(job["options"])
+            if choices:
+                results["choices"] = GLib.Variant("a(ss)", choices)
+            filters = filters_from(job["options"])
+            raw_filters = unwrap(job["options"].get("filters")) or []
+            if filters and raw_filters:
+                index = int(filter_index) if isinstance(filter_index, int) and 0 <= filter_index < len(raw_filters) else 0
+                results["current_filter"] = GLib.Variant("(sa(us))", raw_filters[index])
+        except (TypeError, ValueError, IndexError) as exc:
+            print(f"orvix-files-portal: options: {exc}", file=sys.stderr)
+        if job["method"] == "OpenFile":
+            results["writable"] = GLib.Variant("b", False)
+        try:
+            job["invocation"].return_value(GLib.Variant("(ua{sv})", (response if response in (0, 1, 2) else 2, results)))
+        except Exception as exc:
+            print(f"orvix-files-portal: reply failed: {exc}", file=sys.stderr)
+        if job.get("reg") is not None and self.conn is not None:
+            self.conn.unregister_object(job["reg"])
+        for path in (job["result"], job["request"]):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        self.jobs.pop(handle, None)
+
+
+def self_test() -> None:
+    assert path_from_ay(b"/tmp/box\x00extra") == "/tmp/box"
+    assert path_from_ay([47, 116, 109, 112, 0]) == "/tmp"
+    assert path_to_uri("/tmp/my file") == "file:///tmp/my%20file"
+    assert uri_to_path("file:///tmp/my%20file") == "/tmp/my file"
+    assert strip_mnemonic("_Open") == "Open"
+    assert strip_mnemonic("Save _As") == "Save As"
+    options = {
+        "filters": [("Images", [(0, "*.png"), (1, "image/jpeg")])],
+        "choices": [("open", "Open", [("open", "Open"), ("view", "View")], "open")],
+        "accept_label": "_Choose",
+        "current_folder": b"/tmp\x00",
+    }
+    parsed = filters_from(options)
+    assert parsed[0]["globs"][0] == "*.png"
+    assert "*.jpg" in parsed[0]["globs"]
+    assert default_choices(options) == [("open", "open")]
+    assert path_from_ay(options["current_folder"]) == "/tmp"
+    assert pretty_app("org.chromium.Chromium") == "Chromium"
+
+    # The picker contract: a stand-in reads the request and writes a result.
+    portal = Portal(picker=sys.executable)
+    # Portal() is not used to spawn itself. Drive launch_picker's file contract directly.
+    with tempfile.TemporaryDirectory(prefix="orvix-files-portal-") as tmp:
+        result = os.path.join(tmp, "result.json")
+        request = os.path.join(tmp, "request.json")
+        Path(request).write_text(json.dumps({"result": result, "mode": "open"}), encoding="utf-8")
+        script = (
+            "import json,os;"
+            "req=json.load(open(os.environ['ORVIX_FILES_REQUEST']));"
+            "json.dump({'response':0,'paths':['/tmp/picked file.txt'],'filter':0}, open(req['result'],'w'))"
+        )
+        env = os.environ.copy()
+        env["ORVIX_FILES_REQUEST"] = request
+        run = subprocess.run([sys.executable, "-c", script], env=env, check=False)
+        assert run.returncode == 0
+        data = json.loads(Path(result).read_text(encoding="utf-8"))
+        assert path_to_uri(data["paths"][0]) == "file:///tmp/picked%20file.txt"
+        del portal
+    print("ok")
+
+
+def main(argv: list[str]) -> None:
+    if "--self-test" in argv:
+        self_test()
+        return
+    Portal().serve()
+
+
+if __name__ == "__main__":
+    main(sys.argv)

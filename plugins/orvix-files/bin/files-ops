@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""File operations for Orvix Files. Prints one JSON object and exits 0 or 1.
+
+Refuses to trash, move, or delete / or the home directory itself.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def out(ok: bool, **extra) -> None:
+    payload = {"ok": ok, **extra}
+    json.dump(payload, sys.stdout)
+    sys.stdout.write("\n")
+    raise SystemExit(0 if ok else 1)
+
+
+def real(path: str) -> str:
+    return os.path.realpath(os.path.abspath(path))
+
+
+def refuse_rootish(path: str) -> None:
+    home = real(os.path.expanduser("~"))
+    target = real(path)
+    if target in ("/", home):
+        raise ValueError(f"refusing to change {target}")
+
+
+def split_name(name: str) -> tuple[str, str]:
+    if name.startswith(".") and name.count(".") == 1:
+        return name, ""
+    stem, dot, ext = name.rpartition(".")
+    if not dot or not stem:
+        return name, ""
+    return stem, "." + ext
+
+
+def unique_name(dest_dir: str, name: str) -> str:
+    candidate = os.path.join(dest_dir, name)
+    if not os.path.lexists(candidate):
+        return name
+    stem, ext = split_name(name)
+    n = 2
+    while True:
+        nxt = f"{stem} ({n}){ext}"
+        if not os.path.lexists(os.path.join(dest_dir, nxt)):
+            return nxt
+        n += 1
+
+
+def copy_one(src: str, dest_dir: str) -> str:
+    refuse_rootish(src)
+    name = unique_name(dest_dir, os.path.basename(src.rstrip("/")))
+    dest = os.path.join(dest_dir, name)
+    if os.path.isdir(src) and not os.path.islink(src):
+        if real(dest_dir).startswith(real(src) + os.sep) or real(dest_dir) == real(src):
+            out(False, error="cannot copy a folder into itself")
+        shutil.copytree(src, dest, symlinks=True)
+    else:
+        shutil.copy2(src, dest, follow_symlinks=False)
+    return dest
+
+
+def move_one(src: str, dest_dir: str) -> str:
+    refuse_rootish(src)
+    if real(dest_dir).startswith(real(src) + os.sep) or real(dest_dir) == real(src):
+        out(False, error="cannot move a folder into itself")
+    name = unique_name(dest_dir, os.path.basename(src.rstrip("/")))
+    dest = os.path.join(dest_dir, name)
+    shutil.move(src, dest)
+    return dest
+
+
+def cmd_copy(dest: str, srcs: list[str]) -> None:
+    os.makedirs(dest, exist_ok=True)
+    made = [copy_one(s, dest) for s in srcs]
+    out(True, paths=made)
+
+
+def cmd_move(dest: str, srcs: list[str]) -> None:
+    os.makedirs(dest, exist_ok=True)
+    made = [move_one(s, dest) for s in srcs]
+    out(True, paths=made)
+
+
+def cmd_trash(srcs: list[str]) -> None:
+    for src in srcs:
+        refuse_rootish(src)
+        if not os.path.lexists(src):
+            out(False, error=f"missing: {src}")
+    run = subprocess.run(["gio", "trash", "--", *srcs], check=False, capture_output=True, text=True)
+    if run.returncode != 0:
+        out(False, error=(run.stderr or run.stdout or "trash failed").strip())
+    out(True, paths=srcs)
+
+
+def cmd_delete(srcs: list[str]) -> None:
+    for src in srcs:
+        refuse_rootish(src)
+        if os.path.isdir(src) and not os.path.islink(src):
+            shutil.rmtree(src)
+        elif os.path.lexists(src):
+            os.remove(src)
+    out(True, paths=srcs)
+
+
+def cmd_mkdir(parent: str, name: str) -> None:
+    if not name or "/" in name or name in (".", ".."):
+        out(False, error="invalid name")
+    os.makedirs(parent, exist_ok=True)
+    chosen = unique_name(parent, name)
+    path = os.path.join(parent, chosen)
+    os.mkdir(path)
+    out(True, path=path)
+
+
+def cmd_rename(src: str, new_name: str) -> None:
+    refuse_rootish(src)
+    if not new_name or "/" in new_name or new_name in (".", ".."):
+        out(False, error="invalid name")
+    parent = os.path.dirname(real(src))
+    dest = os.path.join(parent, new_name)
+    if os.path.lexists(dest) and real(dest) != real(src):
+        out(False, error="that name is already there")
+    os.rename(src, dest)
+    out(True, path=dest)
+
+
+def self_test() -> None:
+    with tempfile.TemporaryDirectory(prefix="orvix-files-ops-") as tmp:
+        src = os.path.join(tmp, "note.txt")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write("hello")
+        made = os.path.join(tmp, "box")
+        os.mkdir(made)
+        copy_one(src, made)
+        assert os.path.exists(os.path.join(made, "note.txt"))
+        again = copy_one(src, made)
+        assert again.endswith("note (2).txt")
+        renamed = os.path.join(tmp, "renamed.txt")
+        os.rename(os.path.join(made, "note.txt"), renamed)
+        assert os.path.exists(renamed)
+        move_one(renamed, made)
+        assert os.path.exists(os.path.join(made, "renamed.txt"))
+        try:
+            refuse_rootish("/")
+        except ValueError:
+            pass
+        else:
+            raise SystemExit("refuse_rootish did not stop")
+    print("ok")
+
+
+def main(argv: list[str]) -> None:
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print("usage: files-ops copy|move|trash|delete|mkdir|rename|self-test ...", file=sys.stderr)
+        raise SystemExit(2)
+    cmd = argv[1]
+    try:
+        if cmd == "self-test":
+            self_test()
+            return
+        if cmd == "copy":
+            cmd_copy(argv[2], argv[3:])
+        elif cmd == "move":
+            cmd_move(argv[2], argv[3:])
+        elif cmd == "trash":
+            cmd_trash(argv[2:])
+        elif cmd == "delete":
+            cmd_delete(argv[2:])
+        elif cmd == "mkdir":
+            cmd_mkdir(argv[2], argv[3])
+        elif cmd == "rename":
+            cmd_rename(argv[2], argv[3])
+        else:
+            out(False, error=f"unknown command {cmd}")
+    except SystemExit:
+        raise
+    except Exception as exc:  # a refused or failed operation is reported, not traced
+        out(False, error=str(exc))
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "orvix-files",
+  "name": "Files",
+  "version": "1.0.0",
+  "description": "Orvix file manager, from Pinax. Opens folders and the upload dialog.",
+  "author": "devsanbid",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/devsanbid/orvix",
+  "repository": "https://github.com/devsanbid/orvix",
+  "kinds": ["service", "settings"],
+  "entryPoints": {
+    "service": "service.qml",
+    "settings": "config/Settings.qml"
+  },
+  "requires": {
+    "commands": ["qs", "python3"]
+  },
+  "permissions": ["commands:run", "files:write"],
+  "enabled": true
+}

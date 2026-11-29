@@ -1,0 +1,56 @@
+#!/bin/sh
+# orvix-files [folder or file URI...]
+# Opens Orvix Files. A portal ask arrives as ORVIX_FILES_REQUEST (a JSON file);
+# a folder from xdg-open arrives as arguments.
+set -eu
+
+# $0 is often the ~/.local/bin symlink. Follow it or the window loads the
+# wrong folder and never opens.
+SOURCE=$(readlink -f "$0")
+ROOT=$(unset CDPATH; cd -- "$(dirname "$SOURCE")/.." && pwd)
+APP="$ROOT/app"
+
+if [ -z "${ORVIX_FILES_REQUEST:-}" ]; then
+    REQUEST=$(mktemp "${TMPDIR:-/tmp}/orvix-files-request.XXXXXX.json")
+    export ORVIX_FILES_REQUEST="$REQUEST"
+    python3 - "$REQUEST" "$@" <<'PY'
+import json, os, sys, urllib.parse
+
+def to_path(value):
+    if value.startswith("file://"):
+        return urllib.parse.unquote(value[7:])
+    return os.path.abspath(os.path.expanduser(value))
+
+folder = os.path.expanduser("~")
+select = ""
+for raw in sys.argv[2:]:
+    if not raw:
+        continue
+    path = to_path(raw)
+    if os.path.isdir(path):
+        folder = path
+        select = ""
+    elif os.path.isfile(path):
+        folder = os.path.dirname(path) or folder
+        select = os.path.basename(path)
+    else:
+        folder = path
+json.dump({"mode": "browse", "folder": folder, "select": select}, open(sys.argv[1], "w"))
+PY
+fi
+
+export ORVIX_FILES_OPS="$ROOT/bin/files-ops"
+export QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-Basic}"
+# The request file is a local JSON file this process just wrote.
+export QML_XHR_ALLOW_FILE_READ=1
+# Upload and save windows get their own class so Hyprland can float them
+# (hypr/conf/rules.lua). The class is fixed when the window opens, which a
+# title rule is not.
+if [ -z "${QS_APP_ID:-}" ]; then
+    mode=$(python3 -c 'import json,os; print(json.load(open(os.environ["ORVIX_FILES_REQUEST"])).get("mode","browse"))')
+    case "$mode" in
+        browse | selftest) export QS_APP_ID=orvix-files ;;
+        *) export QS_APP_ID=orvix-files-dialog ;;
+    esac
+fi
+exec qs -p "$APP"
