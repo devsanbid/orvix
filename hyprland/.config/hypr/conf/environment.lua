@@ -22,7 +22,16 @@ hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
+-- Qt apps (Folio, Omacalc, Omawrite, qBittorrent…) size their text from this,
+-- not from qt6ct's point size: without it they fall back to 96 dpi and the
+-- interface font at 14 point comes out visibly smaller than the shell's. 120
+-- is 14 pt at Qt's assumed 96 dpi (14/96*96/14*120 ≈ 1.25x), which matches
+-- Settings › GTK & Qt › Scaling › Orvix's text.
+hl.env("QT_FONT_DPI", "120")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
+-- GTK open/save dialogs go through the portal. Orvix Files is that portal
+-- (plugins/orvix-files), so uploads don't open a second file manager.
+hl.env("GTK_USE_PORTAL", "1")
 -- KDE apps (Dolphin, Kate) ignore qt6ct's palette and read this file.
 -- ThemeService rewrites it in place, so the path stays valid.
 hl.env("KDE_COLOR_SCHEME_PATH", os.getenv("HOME") .. "/.local/share/color-schemes/Orvix.colors")
