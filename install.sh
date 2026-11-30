@@ -327,17 +327,43 @@ step_tela_icons() {
     install_tela_icons
 }
 
-step_zsh() {
-    # Change default shell to zsh (sudo: the install can't stop for chsh's
-    # password prompt)
-    if [[ "$SHELL" != *"zsh"* ]]; then
-        log_step "Changing default shell to Zsh..."
-        sudo chsh -s "$(command -v zsh)" "$USER" || return 1
-        log_info "Shell changed to Zsh. Log out/in to apply."
-    else
-        log_info "Zsh is already the default shell."
+# The login shell (fish by default), then Oh My Zsh when zsh is the one
+# chosen. The zsh plugins are installed either way: they cost a clone and
+# make `zsh` a working shell to switch to later.
+step_shell() {
+    source "$SETUP_DIR/shell.sh"
+    local want="${ANSWERS[shell]:-fish}" target
+    target="$(wanted_shell "$want")" || return 1
+    if [[ -z "$target" ]]; then
+        log_warn "No login shell to set (is it installed?)"
+        return 0
     fi
 
+    if [[ "$(getent passwd "$USER" 2>/dev/null | cut -d: -f7)" == "$target" ]]; then
+        log_info "Login shell is already $target."
+    else
+        log_step "Changing the login shell to $target..."
+        ensure_login_shell "$target" || {
+            log_warn "$target is not in /etc/shells; run: echo $target | sudo tee -a /etc/shells"
+            return 0
+        }
+        # sudo: the install cannot stop for chsh's password prompt
+        sudo chsh -s "$target" "$USER" || {
+            log_warn "chsh failed; run: chsh -s $target"
+            return 0
+        }
+        log_info "Login shell changed to $target. Log out and in to apply."
+    fi
+
+    if [[ "$want" == zsh ]]; then
+        step_oh_my_zsh
+    else
+        log_info "Oh My Zsh is set up anyway, so 'zsh' works if you switch later."
+        step_oh_my_zsh >/dev/null 2>&1 || true
+    fi
+}
+
+step_oh_my_zsh() {
     # Install Oh-My-Zsh
     local ZSH_DIR="$HOME/.oh-my-zsh"
     if [[ ! -d "$ZSH_DIR" ]]; then
@@ -569,7 +595,7 @@ plan_steps() {
     step_add step_mimetypes "Default apps"
     has_category theming && step_add step_tela_icons "Tela icon theme" 2
     if has_category terminal; then
-        step_add step_zsh "Zsh and Oh My Zsh" 2
+        step_add step_shell "Shell and Oh My Zsh" 2
         step_add step_tmux "Tmux plugin manager"
     fi
     has_category editor && step_add step_qml_tooling "QML language server (Neovim)"
@@ -656,6 +682,17 @@ _gpu_order_label() {
 
 # Only where SDDM is the display manager: it would not show otherwise, and
 # switching display managers is left to the user (orvix sddm install later)
+q_shell() {
+    # Only when the terminal category is being installed: otherwise fish
+    # is not there to be the default
+    has_category terminal || return 3
+    ask_single shell "Login shell" \
+        "The shell a new terminal starts, and what SSH and tty logins give you. fish is the default; zsh is set up either way." \
+        "fish|Fish|the default: fish's own syntax, completions and prompt|1" \
+        "zsh|Zsh|Oh My Zsh, powerlevel10k and the usual plugins" \
+        "keep|Keep the current one|whatever this account uses now"
+}
+
 q_sddm() {
     [[ "$(sddm_dm)" == sddm ]] || return 3
     ask_single sddm "Login screen" \
@@ -721,8 +758,12 @@ review_rows() {
     if gpu_multi; then
         rows+=("GPU order|$(_gpu_order_label "${ANSWERS[gpu_order]:-auto}") (/dev/dri links by PCI)")
     fi
-    if [[ " $categories " == *" terminal "* && "$SHELL" != *zsh* ]]; then
-        rows+=("Shell|Zsh becomes the default shell")
+    if [[ " $categories " == *" terminal "* ]]; then
+        case "${ANSWERS[shell]:-fish}" in
+        fish) rows+=("Shell|fish becomes the default shell") ;;
+        zsh) rows+=("Shell|zsh becomes the default shell") ;;
+        keep) rows+=("Shell|kept as it is ($(getent passwd "$USER" | cut -d: -f7))") ;;
+        esac
     fi
     [[ "${ANSWERS[sddm]:-no}" == yes ]] && rows+=("Login screen|lyne-sddm, built with makepkg")
     if [[ "${ANSWERS[reboot]}" == yes ]]; then
@@ -746,7 +787,7 @@ q_review() {
         "${REVIEW_ROWS[@]}"
 }
 
-QUESTIONS=(q_categories q_graphics q_sddm q_reboot q_review)
+QUESTIONS=(q_categories q_graphics q_shell q_sddm q_reboot q_review)
 
 # Answers not in an --answers file
 answer_defaults() {
@@ -783,6 +824,12 @@ answer_defaults() {
         install | replace | ok) ;;
         *) ANSWERS[nvidia]=none ;;
         esac
+    fi
+    # fish unless the file says otherwise; `keep` only when fish is not
+    # installed, so a fresh install never ends up without the shell this
+    # configuration is written for
+    if [[ ! -v "ANSWERS[shell]" ]]; then
+        ANSWERS[shell]=fish
     fi
     [[ -v "ANSWERS[reboot]" ]] || ANSWERS[reboot]=no
     # lyne-sddm only where SDDM is the display manager, unless a file says no
