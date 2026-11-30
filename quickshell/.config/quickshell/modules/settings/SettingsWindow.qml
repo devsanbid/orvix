@@ -85,6 +85,7 @@ FloatingWindow {
             apps: appsPage,
             autostart: autostartPage,
             health: healthPage,
+            sandbox: sandboxPage,
             profile: profilePage,
             omarchy: omarchyPage,
             about: aboutPage
@@ -400,6 +401,11 @@ FloatingWindow {
     Component {
         id: healthPage
         HealthPage {}
+    }
+
+    Component {
+        id: sandboxPage
+        SandboxPage {}
     }
 
     Component {

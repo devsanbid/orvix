@@ -88,6 +88,7 @@ Every question first, then an unattended install with a progress bar. `--dry-run
 | [TODO_OMARCHY_INTEGRATION.md](TODO_OMARCHY_INTEGRATION.md) | The Omarchy plan and what is done, in progress or blocked |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setting up a clone, what goes where, the rules the code follows, tests |
 | [SECURITY.md](SECURITY.md) | Reporting a vulnerability, and what Orvix already does about it |
+| [SANDBOX.md](docs/SANDBOX.md) | The disposable sandbox: a fresh VM every session, destroyed on exit, and why nothing persists |
 | [.install/README.md](.install/README.md) | How the installer is put together |
 | [LICENSE](LICENSE) | GPL-3.0, with the Lyne-Dots origin |
 

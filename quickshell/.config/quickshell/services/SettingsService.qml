@@ -255,6 +255,13 @@ Singleton {
             category: "System"
         },
         {
+            id: "sandbox",
+            label: I18n.noop("Sandbox"),
+            icon: "\u{f1b3}",
+            description: I18n.noop("A disposable Linux desktop: a fresh virtual machine every session, destroyed when it ends"),
+            category: "System"
+        },
+        {
             id: "profile",
             label: I18n.noop("Profile & Region"),
             icon: "\u{f0009}",

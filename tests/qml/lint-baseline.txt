@@ -244,6 +244,7 @@ Warning: modules/settings/pages/PowerProfilesPage.qml: Warnings occurred while i
 Warning: modules/settings/pages/PowerStylePreview.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/ProfilePage.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/QsStylePreview.qml: Member "implicitWidth" not found on type "QObject" [missing-property]
+Warning: modules/settings/pages/SandboxPage.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/ScreenshotPage.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/SpecialDialog.qml: Warnings occurred while importing path "../../../components/": [import]
 Warning: modules/settings/pages/SpecialsPage.qml: Warnings occurred while importing path "../../../components/": [import]

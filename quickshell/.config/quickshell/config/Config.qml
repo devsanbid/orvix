@@ -128,6 +128,10 @@ Singleton {
     // GEOMETRY & LAYOUT
     // ========================================================================
     readonly property int barHeight: getState("bar.height", 33)
+    // Seconds a sandbox guest gets to shut down before qemu is killed. A
+    // disposable VM that will not stop still has to stop: the overlay cannot
+    // be deleted under a running guest.
+    readonly property int sandboxShutdownTimeout: getState("sandbox.shutdownTimeout", 45)
     readonly property bool barAutoHide: getState("bar.autoHide", false)
     // The bar is drawn at all. Off, its window is not created: the screens get
     // the space back and the panels that attach to it dock to the screen edge
