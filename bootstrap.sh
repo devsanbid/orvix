@@ -1,8 +1,9 @@
 #!/bin/bash
 # =============================================================================
 #
-#   █   █▄█ █▄ █ █▀▀ ▄▄ █▀▄ █▀█ ▀█▀ █▀
-#   █▄▄  █  █ ▀█ ██▄    █▄▀ █▄█  █  ▄█
+#     █▀█ █▀▄ █ █  █  █ █
+#     █ █ █▀▄ █ █  █   ▀
+#     ▀▀▀ ▀ ▀  ▀   █  █ █
 #
 #   Bootstrap: installs the latest release
 #   curl -fsSL https://devsanbid.github.io/orvix/install | bash

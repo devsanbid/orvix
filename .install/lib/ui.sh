@@ -105,8 +105,10 @@ ui_flush() {
 
 ui_banner() {
     UI_LINES+=("")
-    ui_add "$C_ACCENT█   █▄█ █▄ █ █▀▀ ▄▄ █▀▄ █▀█ ▀█▀ █▀$C_RESET"
-    ui_add "$C_ACCENT█▄▄  █  █ ▀█ ██▄    █▄▀ █▄█  █  ▄█$C_RESET   ${C_DIM}installer${ORVIX_DRY_RUN:+ (dry run)}$C_RESET"
+    # ORVIX in the same block alphabet as the old wordmark, three rows tall
+    ui_add "$C_ACCENT  █▀█ █▀▄ █ █  █  █ █$C_RESET"
+    ui_add "$C_ACCENT  █ █ █▀▄ █ █  █   ▀ $C_RESET   ${C_DIM}installer${ORVIX_DRY_RUN:+ (dry run)}$C_RESET"
+    ui_add "$C_ACCENT  ▀▀▀ ▀ ▀  ▀   █  █ █$C_RESET"
     UI_LINES+=("")
 }
 
