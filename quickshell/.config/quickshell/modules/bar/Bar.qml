@@ -235,8 +235,12 @@ Scope {
                             active: Quickshell.screens.length > 0 && bar.modelData.name === Quickshell.screens[0].name
                         }
 
+                        // Only when there is something on both sides of it: with
+                        // the keyboard layout button hidden this divider sat
+                        // alone, and the row's spacing on either side of it left
+                        // a blank the width of a button.
                         BarDivider {
-                            visible: OmarchyBarWidgets.shownIds.length > 0 && Quickshell.screens.length > 0 && bar.modelData.name === Quickshell.screens[0].name
+                            visible: OmarchyBarWidgets.shownIds.length > 0 && layoutButton.visible && Quickshell.screens.length > 0 && bar.modelData.name === Quickshell.screens[0].name
                         }
 
                         KeyboardLayoutButton {

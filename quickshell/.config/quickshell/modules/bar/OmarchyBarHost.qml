@@ -15,7 +15,12 @@ RowLayout {
     property bool active: true
 
     visible: active && OmarchyBarWidgets.shownIds.length > 0
-    spacing: Config.padding
+    // Tighter than the row's own spacing. Each Omarchy widget already pads
+    // itself by its theme's control-padding-x (10px a side by default), so the
+    // host's 6 stacked on top made a ~32px hole between icons where Orvix's
+    // own buttons sit ~8 apart. 1 leaves the padding to the widgets, which is
+    // what Omarchy's bar does.
+    spacing: 1
 
     // What a widget reads as `bar`. A click calls hideTooltip before it opens
     // the panel, so those have to be real functions or the click stops there.
