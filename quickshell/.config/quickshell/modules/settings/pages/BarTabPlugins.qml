@@ -28,7 +28,7 @@ ColumnLayout {
 
         InfoRow {
             label: I18n.tr("Where these live")
-            value: I18n.tr("On Omarchy's bar, not Orvix's. Its widgets are built on Omarchy's own QML modules, so Orvix cannot draw them — but Omarchy's shell can run alongside Orvix and draw just that bar.")
+            value: I18n.tr("On Orvix's bar. Each switch loads that plugin's own QML, the same file Omarchy's shell draws. Omarchy does not have to be running.")
         }
 
         InfoRow {
@@ -167,19 +167,13 @@ ColumnLayout {
         required property var modelData
 
         label: widgetRow.modelData.name
-        description: widgetRow.modelData.description
-        // Not gated on the shell any more: a toggle starts it when it has to,
-        // which is the only way to change Omarchy's plugins. Only a change in
-        // flight blocks another.
-        enabled: !OmarchyBarWidgets.actionRunning && !OmarchyBarWidgets._startingShell
+        description: OmarchyBarWidgets.failed(widgetRow.modelData.id) ? I18n.tr("%1 — its QML did not load (see the shell log)", widgetRow.modelData.description) : widgetRow.modelData.description
 
         QsSwitch {
-            checked: widgetRow.modelData.enabled
+            checked: OmarchyBarWidgets.shown(widgetRow.modelData.id)
             onToggled: {
-                OmarchyBarWidgets.toggle(widgetRow.modelData.id, checked);
-                // Clicking breaks the binding; the catalogue is the source of
-                // truth and comes back after the action
-                checked = Qt.binding(() => widgetRow.modelData.enabled);
+                OmarchyBarWidgets.setShown(widgetRow.modelData.id, checked);
+                checked = Qt.binding(() => OmarchyBarWidgets.shown(widgetRow.modelData.id));
             }
         }
     }

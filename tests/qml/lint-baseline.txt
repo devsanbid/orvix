@@ -1,6 +1,7 @@
 # qmllint warnings accepted today (tests/qml/lint.sh --update rewrites it)
 Info: Consider using non-optional chaining instead: '?.' -> '.'
 Info: Set "pragma ComponentBehavior: Bound" in order to use IDs from outer components in nested components.
+Info: shell.qml: Unused import [unused-imports]
 Warning: 10: Found incomplete composite type DelayedFocusGrab. Do not use qmlplugindump. [import]
 Warning: 19: Found incomplete composite type DelayedFocusGrab. Do not use qmlplugindump. [import]
 Warning: 4: Failed to import Quickshell.Hyprland. Are your import paths set up properly? [import]
@@ -80,6 +81,10 @@ Warning: modules/bar/Bar.qml: Warnings occurred while importing path "../../comp
 Warning: modules/bar/MediaButton.qml: Detected height on an item that is managed by a layout. This is undefined behavior; use implictHeight or Layout.preferredHeight instead. [Quick.layout-positioning]
 Warning: modules/bar/MediaButton.qml: Member "screen" not found on type "QObject" [missing-property]
 Warning: modules/bar/MediaButton.qml: Warnings occurred while importing path "../../components/": [import]
+Warning: modules/bar/OmarchyBarHost.qml: Member "bar" not found on type (component in modules/bar/OmarchyBarHost.qml)::item with type QObject [missing-property]
+Warning: modules/bar/OmarchyBarHost.qml: Member "implicitHeight" not found on type "QObject" [missing-property]
+Warning: modules/bar/OmarchyBarHost.qml: Member "implicitWidth" not found on type "QObject" [missing-property]
+Warning: modules/bar/OmarchyStyleFit.qml: Member "background" not found on type "QObject" [missing-property]
 Warning: modules/bar/WeatherButton.qml: Member "screen" not found on type "QObject" [missing-property]
 Warning: modules/bar/WeatherButton.qml: Warnings occurred while importing path "../../components/": [import]
 Warning: modules/calendar/CalendarButton.qml: Member "screen" not found on type "QObject" [missing-property]
@@ -345,6 +350,14 @@ Warning: services/NotificationService.qml: Type NotificationService not declared
 Warning: services/NotificationService.qml: Unqualified access [unqualified]
 Warning: services/OmarchyBarWidgets.qml: Type OmarchyBarWidgets not declared as singleton in qmldir but using pragma Singleton [import]
 Warning: services/OmarchyCommands.qml: Type OmarchyCommands not declared as singleton in qmldir but using pragma Singleton [import]
+Warning: services/OmarchyPanels.qml: Member "close" not found on type "QObject" [missing-property]
+Warning: services/OmarchyPanels.qml: Member "manifest" not found on type "QObject" [missing-property]
+Warning: services/OmarchyPanels.qml: Member "manifest" not found on type QQuickLoader::item with type QObject [missing-property]
+Warning: services/OmarchyPanels.qml: Member "open" not found on type "QObject" [missing-property]
+Warning: services/OmarchyPanels.qml: Member "shell" not found on type (component in services/OmarchyPanels.qml)::item with type QObject [missing-property]
+Warning: services/OmarchyPanels.qml: Member "shell" not found on type QQuickLoader::item with type QObject [missing-property]
+Warning: services/OmarchyPanels.qml: Member "visible" not found on type (component in services/OmarchyPanels.qml)::item with type QObject [missing-property]
+Warning: services/OmarchyPanels.qml: Type OmarchyPanels not declared as singleton in qmldir but using pragma Singleton [import]
 Warning: services/OmarchyService.qml: Type OmarchyService not declared as singleton in qmldir but using pragma Singleton [import]
 Warning: services/OsdService.qml: Type OsdService not declared as singleton in qmldir but using pragma Singleton [import]
 Warning: services/OsdService.qml: Unqualified access [unqualified]

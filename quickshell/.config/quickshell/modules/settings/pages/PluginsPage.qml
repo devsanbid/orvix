@@ -167,12 +167,12 @@ ColumnLayout {
 
         InfoRow {
             label: I18n.tr("Where they live")
-            value: I18n.tr("Omarchy's own shell plugins, shown here so there is one place to look. They are toggled through Omarchy's registry, and only mean anything while its shell runs.")
+            value: I18n.tr("Omarchy's own shell plugins. Bar widgets are switched on Settings › Bar › Plugins, and they draw on Orvix's bar.")
         }
 
         SettingRow {
             label: I18n.tr("Bar widgets")
-            description: OmarchyBarWidgets.shellRunning ? I18n.tr("%1 from Omarchy, %2 on its bar", OmarchyBarWidgets.omarchyWidgets.length, OmarchyBarWidgets.addedCount) : I18n.tr("Omarchy's shell isn't running, so they can't be switched")
+            description: I18n.tr("%1 from Omarchy, %2 on Orvix's bar", OmarchyBarWidgets.omarchyWidgets.length, OmarchyBarWidgets.shownIds.length)
 
             ActionButton {
                 icon: "\u{f0450}"

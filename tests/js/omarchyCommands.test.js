@@ -101,6 +101,23 @@ test("parseText: the same from the raw output, and a broken answer", () => {
     assert.deepEqual(O.parseText(""), []);
 });
 
+test("panelFor: the speed tests open a panel, and nothing else does", () => {
+    assert.equal(O.panelFor({ route: "omarchy network speedtest" }), "omarchy.speedtest");
+    assert.equal(O.panelFor({ route: "omarchy  disk   speedtest" }), "omarchy.disk-speedtest");
+    assert.equal(O.panelFor({ route: "omarchy network" }), "");
+    assert.equal(O.panelFor({ route: "omarchy disk" }), "");
+    assert.equal(O.panelFor({}), "");
+});
+
+test("wantsTerminal: a question or a password, not an optional flag", () => {
+    assert.equal(O.wantsTerminal({ args: "<theme-name>", sudo: false }), true);
+    assert.equal(O.wantsTerminal({ args: "[--json]", sudo: true }), true);
+    assert.equal(O.wantsTerminal({ args: "[down|up]", sudo: false }), false);
+    assert.equal(O.wantsTerminal({ args: "[target-dir]" }), false);
+    assert.equal(O.wantsTerminal({ args: "[theme-name]" }), false);
+    assert.equal(O.wantsTerminal({}), false);
+});
+
 test("needsInput: only a <thing>, not a [--flag]", () => {
     assert.equal(O.needsInput({ args: "<theme-name>" }), true);
     assert.equal(O.needsInput({ args: "set <path-to-media>" }), true);

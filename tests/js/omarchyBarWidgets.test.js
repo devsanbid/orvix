@@ -95,7 +95,8 @@ test("parseCatalog: only bar widgets, with the fields a row needs", () => {
         category: "Time",
         allowMultiple: false,
         source: "omarchy",
-        dir: "/usr/share/omarchy/shell/plugins/bar/widgets"
+        dir: "/usr/share/omarchy/shell/plugins/bar/widgets",
+        entry: ""
     });
 });
 
@@ -124,6 +125,53 @@ test("parseCatalog: junk in and out", () => {
     assert.deepEqual(M.parseCatalog(JSON.stringify([{ id: "  ", kinds: ["bar-widget"] }, null, 3])), []);
     // A wrapper object with the list inside still works
     assert.equal(M.parseCatalog(JSON.stringify({ plugins: CATALOG })).length, 4);
+});
+
+test("locate: the QML file, under Omarchy's tree or the user's", () => {
+    const clock = JSON.stringify([{
+        id: "omarchy.clock",
+        sourceDir: "/usr/share/omarchy/shell/plugins/panels/clock",
+        entryPoints: { barWidget: "BarWidget.qml" }
+    }]);
+    assert.deepEqual(
+        M.locate(clock, "omarchy.clock", "/usr/share/omarchy/shell/plugins", "/home/x/.config/omarchy/plugins"),
+        { root: "system", rel: "panels/clock/BarWidget.qml" }
+    );
+
+    const user = JSON.stringify([{
+        id: "agx.screen-time",
+        sourceDir: "/home/x/.config/omarchy/plugins/agx.screen-time",
+        entryPoints: { service: "qml/Service.qml", barWidget: "qml/BarWidget.qml" }
+    }]);
+    assert.deepEqual(
+        M.locate(user, "agx.screen-time", "/usr/share/omarchy/shell/plugins", "/home/x/.config/omarchy/plugins"),
+        { root: "user", rel: "agx.screen-time/qml/BarWidget.qml" }
+    );
+
+    // Several widgets share one folder; the entry file is what tells them apart
+    const tray = JSON.stringify({
+        plugins: [{
+            id: "omarchy.tray",
+            sourceDir: "/usr/share/omarchy/shell/plugins/bar/widgets/",
+            entryPoints: { barWidget: "Tray.qml" }
+        }]
+    });
+    assert.deepEqual(
+        M.locate(tray, "omarchy.tray", "/usr/share/omarchy/shell/plugins", ""),
+        { root: "system", rel: "bar/widgets/Tray.qml" }
+    );
+
+    assert.deepEqual(
+        M.serviceLocate(user, "agx.screen-time", "/usr/share/omarchy/shell/plugins", "/home/x/.config/omarchy/plugins"),
+        { root: "user", rel: "agx.screen-time/qml/Service.qml" }
+    );
+    assert.equal(
+        M.serviceLocate(clock, "omarchy.clock", "/usr/share/omarchy/shell/plugins", "/home/x/.config/omarchy/plugins"),
+        null
+    );
+    assert.equal(M.locate(user, "missing", "/usr/share/omarchy/shell/plugins", "/home/x/.config/omarchy/plugins"), null);
+    assert.equal(M.locate("nope", "agx.screen-time", "/usr", "/home"), null);
+    assert.equal(M.locate(user, "agx.screen-time", "/somewhere/else", ""), null);
 });
 
 test("parseEnabled: the live state from the shell", () => {

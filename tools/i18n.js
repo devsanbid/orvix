@@ -246,6 +246,13 @@ function sourceFiles(shell) {
                 throwIfNoEntry: false
             })?.isDirectory());
             if (isDir) {
+                // Omarchy's plugins are linked into the shell so it can scan
+                // their types. Their strings are Omarchy's to translate and
+                // their files are not this project's to change, so the walk
+                // skips those two names only — every other linked folder (a
+                // sandbox copy of the shell) is still read.
+                if (e.name === "omarchy-plugins" || e.name === "omarchy-user-plugins")
+                    continue;
                 if (e.name !== "i18n" && !e.name.startsWith("."))
                     walk(p);
             } else if (/\.(qml|js)$/.test(e.name)) {

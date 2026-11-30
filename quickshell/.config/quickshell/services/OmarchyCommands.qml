@@ -46,20 +46,22 @@ Singleton {
     readonly property var actions: root.ready ? commands.filter(c => !c.hidden).map(c => _action(c)) : []
 
     function _action(c: var): var {
-        const needsInput = Lib.needsInput(c)
+        const needsInput = Lib.needsInput(c);
+        const panel = Lib.panelFor(c);
+        const terminal = panel === "" && Lib.wantsTerminal(c);
         return {
             id: "omarchy:" + c.route,
             name: Lib.displayName(c),
-            comment: needsInput ? I18n.tr("%1 — asks in a terminal (%2)", c.summary, c.args) : c.summary,
+            comment: panel !== "" ? I18n.tr("%1 — opens here", c.summary) : needsInput ? I18n.tr("%1 — asks in a terminal (%2)", c.summary, c.args) : c.summary,
             glyph: root._glyph(c.group),
             keywords: ["omarchy", c.group, c.name, c.route].concat((c.args || "").split(/[\s|<>[\]—-]+/).filter(w => w !== "")),
             // Shown beside the row: which part of Omarchy it drives
             badge: c.group,
             // Fixed argv, from Omarchy's catalogue: nothing typed in the
             // launcher can turn into another command
-            terminal: needsInput,
-            run: () => root._run(c, needsInput)
-        }
+            terminal: terminal,
+            run: () => root._run(c)
+        };
     }
 
     // A rough icon per group; groups are Omarchy's, the fallback is generic
@@ -136,14 +138,20 @@ Singleton {
         return glyphs[group] ?? "\u{f0e09}";
     }
 
-    function _run(c: var, needsInput: bool): void {
-        const argv = Lib.argvFor(c);
-        if (!needsInput) {
-            Quickshell.execDetached(argv);
+    function _run(c: var): void {
+        const panel = Lib.panelFor(c);
+        if (panel !== "") {
+            OmarchyPanels.summon(panel, "{}");
             return;
         }
-        // The terminal asks Omarchy's own questions and waits for the answer
-        Quickshell.execDetached(AppsService.terminalArgv(argv));
+        const argv = Lib.argvFor(c);
+        // A password or a question needs a terminal. exec with no window
+        // makes sudo, and anything that prints a result, look like it failed.
+        if (Lib.wantsTerminal(c)) {
+            Quickshell.execDetached(AppsService.terminalArgv(argv));
+            return;
+        }
+        Quickshell.execDetached(argv);
     }
 
     // Reads the catalogue once. Called when the launcher's Actions mode

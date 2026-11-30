@@ -14,6 +14,9 @@ SettingRow {
     property string text: path !== "" ? StateService.get(path, StateService.getDefault(path, "")) : ""
     property string placeholder
     property real fieldWidth: Config.fontSizeNormal * 16
+    // What the field shows right now, including a draft that has not been
+    // submitted yet. Apply buttons read this; `text` updates on Enter.
+    readonly property string editing: field.text
 
     signal submitted(string value)
 

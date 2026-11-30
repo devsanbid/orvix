@@ -231,6 +231,14 @@ Scope {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 
+                        OmarchyBarHost {
+                            active: Quickshell.screens.length > 0 && bar.modelData.name === Quickshell.screens[0].name
+                        }
+
+                        BarDivider {
+                            visible: OmarchyBarWidgets.shownIds.length > 0 && Quickshell.screens.length > 0 && bar.modelData.name === Quickshell.screens[0].name
+                        }
+
                         KeyboardLayoutButton {
                             id: layoutButton
                         }

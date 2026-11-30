@@ -48,5 +48,13 @@ fi
 
 rm -f "${XDG_RUNTIME_DIR:-/tmp}/orvix-shell-skipped" 2>/dev/null || true
 
+# Omarchy's widgets, when that install is present and its QML compiled.
+# Absent Omarchy, or a scan that did not compile: the script prints nothing
+# and the shell starts as before.
+_omarchy_qml="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)/omarchy-qml-path.sh"
+if [[ -f "$_omarchy_qml" ]]; then
+    eval "$("$_omarchy_qml" --exports)"
+fi
+
 # Same 2 jemalloc arenas as before (less RSS)
 MALLOC_CONF=narenas:2 exec quickshell

@@ -45,6 +45,18 @@ for dir in config services; do
     done
 done
 
+# When Omarchy is installed its modules are linked in by
+# scripts/omarchy-qml-path.sh, so the files that import qs.Commons and qs.Ui
+# resolve here too — without them the linter reports the import failure rather
+# than the real state of the file. A machine without Omarchy lints them as it
+# did before.
+OMARCHY_PATH_DIR="${OMARCHY_PATH:-/usr/share/omarchy}"
+if [[ -d "$OMARCHY_PATH_DIR/shell/Commons" ]]; then
+    mkdir -p "$imports/qs"
+    ln -sfn "$OMARCHY_PATH_DIR/shell/Commons" "$imports/qs/Commons"
+    ln -sfn "$OMARCHY_PATH_DIR/shell/Ui" "$imports/qs/Ui"
+fi
+
 # "file:line:col: message [category]" -> "file: message [category]"
 lint() {
     find "$@" -name '*.qml' -printf '%P\0' | sort -z | xargs -0 "$QMLLINT" -I "$imports" 2>&1 |
@@ -52,7 +64,7 @@ lint() {
 }
 current="$(
     {
-        (cd "$SHELL_DIR" && lint . -path ./config -prune -o -path ./services -prune -o)
+        (cd "$SHELL_DIR" && lint . -path ./config -prune -o -path ./services -prune -o -path ./omarchy-scan -prune -o -path ./omarchy-plugins -prune -o -path ./omarchy-user-plugins -prune -o)
         (cd "$imports/qs" && lint .)
     } | sort -u
 )"

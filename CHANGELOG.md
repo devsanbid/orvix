@@ -12,6 +12,8 @@ with the rename.
 
 ### Added
 
+- **Omarchy's bar widgets on Orvix's bar.** Settings › Bar › Plugins switches a widget on and off without Omarchy's shell running, and the widget's own QML draws on Orvix's bar. Network speed and disk speed open Omarchy's dials from the launcher.
+- **Browser window scale.** Settings › Browsers sets the page font and, separately, how big the address bar and the rest of the window are. An empty family uses the font from Settings › Typography. An open browser keeps the old size until it restarts.
 - **Files, from Pinax.** `plugins/orvix-files` is the file manager: Pinax's rail, list, grid and Choose bar, in the Orvix palette and font. It is the folder handler and the XDG file chooser, so folders and upload dialogs open there. `plugins/orvix-files/bin/use-as-default.sh` switches a machine that still uses Dolphin or Folio.
 - **The Orvix font in the same apps.** Settings › Typography's family is written
   to VS Code, Cursor, Sublime Text, Zed, Alacritty, Kitty, Ghostty, Firefox's
@@ -101,6 +103,7 @@ with the rename.
 
 ### Fixed
 
+- Omarchy bar widgets on Orvix's bar open their panel when the icon is clicked. The icon sits a little under the bar's own glyphs, and the widget and its panel use Orvix's palette.
 - ThemeService no longer runs the GTK theme switch twice when it writes colors
   from a palette, and each GTK/Qt apply step can be turned off independently.
 - A pre-existing i18n false positive in `ThemeService.qml` (a string that only

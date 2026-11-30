@@ -36,6 +36,24 @@ function needsInput(command) {
     return (command?.args ?? "").includes("<");
 }
 
+// A panel Orvix draws itself, from the route. These two measure for a while
+// and print numbers; run with no window they look like they did nothing.
+// The panel is Omarchy's own QML (the speed dials), hosted by Orvix.
+function panelFor(command) {
+    const route = String(command?.route ?? "").split(" ").filter(w => w !== "").join(" ");
+    if (route === "omarchy network speedtest")
+        return "omarchy.speedtest";
+    if (route === "omarchy disk speedtest")
+        return "omarchy.disk-speedtest";
+    return "";
+}
+
+// A terminal, because the command asks for input or for a password. Anywhere
+// else the prompt has nowhere to land and the command just exits.
+function wantsTerminal(command) {
+    return needsInput(command) || command?.sudo === true;
+}
+
 // The argv that runs it: the route as Omarchy spells it (`omarchy theme
 // set`), with a stray leading "omarchy" never doubled
 function argvFor(command) {

@@ -42,6 +42,29 @@ fonts() { bash "$SCRIPT" "$@"; }
     # The minimum follows the size, and the rest of the file is kept
     assert_equal "$(jq -r '.webkit.webprefs.minimum_font_size' "$prefs")" "12"
     assert_equal "$(jq -r '.webkit.webprefs.default_font_size' "$prefs")" "20"
+    # A size and a family do not touch the browser's flags
+    [ ! -f "$CONF/chromium-flags.conf" ]
+}
+
+@test "interface scale is a marked flags block, and a later size-only set leaves it" {
+    printf '%s\n' '--ozone-platform=wayland' >"$CONF/chromium-flags.conf"
+    run fonts set chromium '{"size":20,"family":"CaskaydiaCove NF","ui":1.5}'
+    assert_success
+    local flags="$CONF/chromium-flags.conf"
+    grep -qxF '# >>> orvix browser font' "$flags"
+    grep -qxF -- '--force-device-scale-factor=1.5' "$flags"
+    grep -qxF -- '--ozone-platform=wayland' "$flags"
+    assert_equal "$(jq -r '.webkit.webprefs.default_font_size' "$CONF/chromium/Default/Preferences")" "20"
+    # The next set names no scale, so the flags stay
+    fonts set chromium '{"size":22,"family":"CaskaydiaCove NF"}' >/dev/null
+    grep -qxF -- '--force-device-scale-factor=1.5' "$flags"
+    assert_equal "$(jq -r '.webkit.webprefs.default_font_size' "$CONF/chromium/Default/Preferences")" "22"
+
+    run fonts set firefox '{"size":18,"ui":1.5}'
+    assert_success
+    local js="$CONF/zen/abc.Default (release)/user.js"
+    grep -q 'layout.css.devPixelsPerPx", "1.5"' "$js"
+    grep -q 'font.size.variable.x-western", 18' "$js"
 }
 
 @test "chromium: a profile's other Preferences are untouched" {

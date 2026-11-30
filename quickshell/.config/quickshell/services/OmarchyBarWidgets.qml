@@ -16,10 +16,10 @@ import "OmarchyBarWidgets.js" as Lib
 // where `enabled` is what Omarchy's shell reports right now and `onBar` is
 // whether it sits in shell.json's bar layout.
 //
-// These widgets belong to Omarchy's bar, not to Orvix's: they show up in
-// Settings only while Omarchy's shell runs (it is what draws and toggles
-// them), and adding one calls Omarchy's own plugin registry. Nothing here
-// edits Omarchy's files.
+// The switch in Settings › Bar › Plugins stores ids in state.json
+// (`omarchy.barWidgets`). Orvix then draws that plugin's own QML on its bar.
+// Omarchy's shell does not have to be running, and its shell.json is left
+// alone. Nothing here edits Omarchy's files.
 //
 // The parsing rules are in OmarchyBarWidgets.js, tested in node.
 
@@ -36,6 +36,9 @@ Singleton {
     property var _catalog: []
     property var _enabled: ({})
     property var _onBar: ({})
+    // The catalogue as Omarchy printed it, so a panel (the speed tests) can
+    // be found by id even though it is not a bar widget
+    property string catalogText: ""
     // [{ id, name, description, category, enabled, onBar, allowMultiple }]
     readonly property var widgets: Lib.merge(_catalog, _onBar, _enabled)
     property bool loading: false
@@ -54,6 +57,64 @@ Singleton {
     readonly property int enabledCount: widgets.filter(w => w.enabled).length
 
     readonly property string shellJsonPath: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
+
+    // Which of these the user put on Orvix's bar. Omarchy's own layout is
+    // left alone: that file is Omarchy's bar, and this is Orvix's.
+    readonly property var shownIds: {
+        const value = StateService.get("omarchy.barWidgets", []);
+        return Array.isArray(value) ? value : [];
+    }
+
+    function shown(id: string): bool {
+        return shownIds.indexOf(id) !== -1;
+    }
+
+    function setShown(id: string, on: bool): void {
+        const has = shown(id);
+        if (on === has)
+            return;
+        let ids = shownIds.slice();
+        if (on)
+            ids.push(id);
+        else
+            ids = ids.filter(item => item !== id);
+        StateService.set("omarchy.barWidgets", ids);
+    }
+
+    // A widget whose QML did not load. The switch stays on; the row says why
+    // nothing appeared.
+    property var loadFailed: ({})
+
+    function noteLoad(id: string, ok: bool): void {
+        const next = Object.assign({}, loadFailed);
+        if (ok)
+            delete next[id];
+        else
+            next[id] = true;
+        loadFailed = next;
+    }
+
+    function failed(id: string): bool {
+        return loadFailed[id] === true;
+    }
+
+    // qs: URL of a plugin's entry QML, or "" when it isn't in the catalogue
+    function entryUrl(id: string): string {
+        const loc = Lib.locate(catalogText, id, OmarchyService.systemPluginsDir, OmarchyService.userPluginsDir);
+        if (!loc)
+            return "";
+        const base = loc.root === "user" ? "../omarchy-user-plugins/" : "../omarchy-plugins/";
+        return Qt.resolvedUrl(base + loc.rel);
+    }
+
+    // The service a bar widget reads (screen time's tracker). "" when it has none.
+    function serviceUrl(id: string): string {
+        const loc = Lib.serviceLocate(catalogText, id, OmarchyService.systemPluginsDir, OmarchyService.userPluginsDir);
+        if (!loc)
+            return "";
+        const base = loc.root === "user" ? "../omarchy-user-plugins/" : "../omarchy-plugins/";
+        return Qt.resolvedUrl(base + loc.rel);
+    }
 
     // Reads the catalogue and the live enabled state. Called when the Bar
     // page opens and when one of the buttons is pressed.
@@ -203,6 +264,7 @@ Singleton {
         command: ["omarchy", "plugin", "catalog"]
         stdout: StdioCollector {
             onStreamFinished: {
+                root.catalogText = text;
                 const list = Lib.parseCatalog(text);
                 if (list.length === 0 && text.trim() !== "")
                     root.error = I18n.tr("Unexpected output from omarchy plugin catalog");
@@ -245,6 +307,23 @@ Singleton {
                 if (err !== "")
                     root.lastOutput = err;
             }
+        }
+    }
+
+    // The catalogue is what a summoned panel is looked up in, so it is read
+    // at startup and again once Omarchy's colors file has been seen
+    Component.onCompleted: root.refresh()
+    onAvailableChanged: {
+        if (available && catalogText === "")
+            root.refresh();
+    }
+    // A shown id with no file is a failed widget, not a silent gap.
+    onCatalogTextChanged: {
+        if (catalogText === "")
+            return;
+        for (const id of shownIds) {
+            if (entryUrl(id) === "")
+                noteLoad(id, false);
         }
     }
 }

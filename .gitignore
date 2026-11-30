@@ -59,3 +59,10 @@ fish/.config/fish/fish_variables
 # Backups app-themes.sh takes before rewriting a config (the user's original,
 # kept beside the file so a theme change can be undone)
 *.orvix-bak
+
+# Generated when the shell starts on a machine that has Omarchy: symlinks
+# into Omarchy's plugins and the Scan.qml that makes Quickshell register them.
+# Absent on a machine without Omarchy, and never hand-edited.
+quickshell/.config/quickshell/omarchy-plugins
+quickshell/.config/quickshell/omarchy-user-plugins
+quickshell/.config/quickshell/omarchy-scan/

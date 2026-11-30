@@ -49,6 +49,8 @@ ColumnLayout {
     // to five Preferences files on every step.
     property int pendingSize: 0
     property string pendingFamily: ""
+    // 0 until the profiles have been read. 1 is the browser's own window size.
+    property real pendingUi: 0
     property bool applied: false
 
     function refresh(): void {
@@ -59,9 +61,16 @@ ColumnLayout {
     function applyFont(): void {
         if (writeProc.running)
             return;
+        // The field's draft, not only what was submitted with Enter. Empty
+        // means the font from Settings › Typography.
+        let family = familyField.editing.trim();
+        if (family === "")
+            family = String(StateService.get("typography.font", "")).trim();
+        pendingFamily = family;
         const payload = JSON.stringify({
             size: pendingSize,
-            family: pendingFamily
+            family: family,
+            ui: pendingUi > 0 ? pendingUi : 1
         });
         writeProc.command = ["bash", script, "set", "chromium", payload];
         writeProc.engine = "chromium";
@@ -153,6 +162,10 @@ ColumnLayout {
                         const family = page.currentFamily("chromium") || page.currentFamily("firefox") || StateService.get("typography.font", "");
                         page.pendingFamily = family;
                     }
+                    if (page.pendingUi === 0) {
+                        const scaled = page.profiles.find(p => p.ui);
+                        page.pendingUi = scaled ? Number(scaled.ui) : 1;
+                    }
                     page.applied = false;
                 } catch (e) {
                     page.error = I18n.tr("couldn't read the browser profiles");
@@ -178,10 +191,14 @@ ColumnLayout {
                 return;
             }
             if (engine === "chromium") {
-                // Chromium done; the same value goes to Firefox next
+                // Chromium done; the same value goes to Firefox next.
+                // Setting running here is dropped (the handler is still in
+                // onExited), so the start waits until this returns.
                 engine = "firefox";
                 writeProc.command = ["bash", page.script, "set", "firefox", payload];
-                writeProc.running = true;
+                Qt.callLater(() => {
+                    writeProc.running = true;
+                });
                 return;
             }
             page.applied = true;
@@ -231,7 +248,7 @@ ColumnLayout {
             label: I18n.tr("Text size")
             description: I18n.tr("The size a page's body text uses, the same in every browser. 16 is what browsers ship with; Chromium's default looks small on a large screen")
             from: 10
-            to: 32
+            to: 48
             stepSize: 1
             value: page.pendingSize
             format: v => Math.round(v) + "px"
@@ -242,9 +259,26 @@ ColumnLayout {
             }
         }
 
+        SliderRow {
+            label: I18n.tr("Search bar and window")
+            description: I18n.tr("How big the address bar, tabs and menus are. 1 is the browser's own size, and the page scales with it. Raise it when the whole window looks small. An open browser keeps the old size until it restarts.")
+            from: 1
+            to: 2
+            stepSize: 0.1
+            value: page.pendingUi > 0 ? page.pendingUi : 1
+            format: v => Number(v).toFixed(1) + "×"
+            enabled: page.profiles.length > 0
+            onMoved: value => {
+                page.pendingUi = value;
+                page.applied = false;
+            }
+        }
+
         TextFieldRow {
+            id: familyField
+
             label: I18n.tr("Font family")
-            description: I18n.tr("The family a page's text uses. Leave it empty to keep each browser's own default")
+            description: I18n.tr("The family a page's text uses. Leave it empty to use the font from Settings › Typography.")
             text: page.pendingFamily
             placeholder: StateService.get("typography.font", "")
             // submitted, not a text binding: the row follows external changes

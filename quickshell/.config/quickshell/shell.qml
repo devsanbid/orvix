@@ -18,6 +18,9 @@ import "./modules/osd/"
 import "./modules/welcome/"
 import "./components/"
 import "./modules/plugin/"
+//@ if isEnvSet("ORVIX_OMARCHY")
+import "./omarchy-scan"
+//@ endif
 
 ShellRoot {
     id: root

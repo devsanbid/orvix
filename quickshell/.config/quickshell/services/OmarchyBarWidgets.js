@@ -35,7 +35,9 @@ function parseCatalog(text) {
             // from a git repo or a hand-written plugin folder
             source: m.firstParty === true ? "omarchy" : "community",
             // Where it lives, for the "open its folder" action
-            dir: String(m.sourceDir || "").trim()
+            dir: String(m.sourceDir || "").trim(),
+            // The QML file the bar loads. "" when the manifest doesn't name one
+            entry: String(m.entryPoints?.barWidget || m.entryPoints?.panel || "").trim()
         };
     });
 }
@@ -81,6 +83,57 @@ function layoutIds(text) {
         }
     }
     return out;
+}
+
+// Where a plugin's QML is, relative to the symlink Orvix keeps for it.
+// locate(text, id, systemRoot, userRoot) -> { root: "system"|"user", rel }
+// or null. `rel` is "<plugin path>/<entry>.qml", ready to put after the
+// symlink. systemRoot is Omarchy's plugins directory.
+// serviceLocate is the same for entryPoints.service (a bar widget's data).
+function locate(text, id, systemRoot, userRoot) {
+    return entryAt(text, id, systemRoot, userRoot, "widget");
+}
+
+function serviceLocate(text, id, systemRoot, userRoot) {
+    return entryAt(text, id, systemRoot, userRoot, "service");
+}
+
+function entryAt(text, id, systemRoot, userRoot, kind) {
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    const list = Array.isArray(data) ? data : Array.isArray(data?.plugins) ? data.plugins : [];
+    const manifest = list.find(m => m && m.id === id);
+    if (!manifest)
+        return null;
+    const points = manifest.entryPoints ?? {};
+    const entry = kind === "service"
+        ? String(points.service || "").trim()
+        : String(points.barWidget || points.panel || "").trim();
+    const dir = String(manifest.sourceDir || "").trim();
+    if (entry === "" || dir === "")
+        return null;
+    const slash = p => p.endsWith("/") ? p : p + "/";
+    const sys = slash(String(systemRoot || ""));
+    const usr = userRoot ? slash(String(userRoot)) : "";
+    let relDir = "";
+    let root = "";
+    if (sys !== "/" && dir.startsWith(sys)) {
+        relDir = dir.slice(sys.length);
+        root = "system";
+    } else if (usr !== "" && dir.startsWith(usr)) {
+        relDir = dir.slice(usr.length);
+        root = "user";
+    } else {
+        return null;
+    }
+    return {
+        root,
+        rel: relDir.replace(/\/+$/, "") + "/" + entry
+    };
 }
 
 // The catalogue with what is live and what is on the bar folded in.

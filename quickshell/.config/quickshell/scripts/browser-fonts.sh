@@ -3,7 +3,13 @@
 #
 #   browser-fonts.sh list                 the browsers and profiles found, as JSON
 #   browser-fonts.sh get <family>         one engine's current settings
-#   browser-fonts.sh set <family> <json>  apply {"size": N, "family": "..."}
+#   browser-fonts.sh set <family> <json>  apply {"size": N, "family": "...", "ui": 1.5}
+#
+# "ui" is optional. When it is present it is the scale of the browser's own
+# window (the address bar, tabs and menus), written as a marked block in that
+# browser's flags file and as layout.css.devPixelsPerPx in Firefox. It also
+# scales page text, which is why a large screen wants it. A set that omits
+# "ui" does not touch those files.
 #
 # Two engines, two different places, and neither has a CLI for this:
 #
@@ -55,6 +61,60 @@ chromium_roots() {
         esac
         [[ -d "$dir" ]] && printf '%s\t%s\n' "$name" "$dir"
     done
+}
+
+# Where a Chromium-family browser reads its startup flags. Only written when
+# a set carries "ui"; a size-only set never creates or edits this file.
+flags_file_for() {
+    case "$1" in
+    chromium) printf '%s\n' "$CONFIG/chromium-flags.conf" ;;
+    chrome) printf '%s\n' "$CONFIG/chrome-flags.conf" ;;
+    brave) printf '%s\n' "$CONFIG/brave-flags.conf" ;;
+    brave-origin) printf '%s\n' "$CONFIG/brave-origin-flags.conf" ;;
+    edge) printf '%s\n' "$CONFIG/microsoft-edge-flags.conf" ;;
+    vivaldi) printf '%s\n' "$CONFIG/vivaldi-flags.conf" ;;
+    esac
+}
+
+# The scale this script last wrote, or empty.
+flags_scale() {
+    local file=$1 begin="# >>> orvix browser font" end="# <<< orvix browser font"
+    [[ -f "$file" ]] || return 0
+    sed -n "/^$begin\$/,/^$end\$/s/^--force-device-scale-factor=//p" "$file" | head -1
+}
+
+# Replace only our block. The browser's own flags stay.
+write_flags_scale() {
+    local file=$1 scale=$2
+    local begin="# >>> orvix browser font" end="# <<< orvix browser font"
+    local tmp
+    tmp=$(mktemp) || return 1
+    if [[ -f "$file" ]]; then
+        sed "/^$begin\$/,/^$end\$/d" "$file" >"$tmp"
+    else
+        : >"$tmp"
+    fi
+    # A trailing blank line left where the old block was
+    local body
+    body=$(sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp")
+    {
+        if [[ -n "$body" ]]; then
+            printf '%s\n\n' "$body"
+        fi
+        printf '%s\n' "$begin" "--force-device-scale-factor=$scale" "$end"
+    } >"$tmp"
+    mv "$tmp" "$file"
+}
+
+# 1..2.5, printed without a useless trailing zero. Fails on anything else.
+normalize_ui() {
+    awk -v u="$1" 'BEGIN {
+        if (u+0 != u || u < 1 || u > 2.5) exit 1
+        s = sprintf("%.2f", u + 0)
+        sub(/0$/, "", s)
+        sub(/\.0$/, "", s)
+        printf "%s", s
+    }'
 }
 
 # The Firefox-family browsers. Zen keeps its profiles under ~/.config/zen,
@@ -127,8 +187,10 @@ cmd_list() {
             IFS=$'\t' read -r size family < <(chromium_get "$profile")
             ((first)) || printf ','
             first=0
-            printf '{"engine":"chromium","browser":"%s","path":"%s","size":%s,"family":"%s"}' \
-                "$(json_escape "$name")" "$(json_escape "$profile")" "${size:-null}" "$(json_escape "$family")"
+            local ui
+            ui=$(flags_scale "$(flags_file_for "$name")")
+            printf '{"engine":"chromium","browser":"%s","path":"%s","size":%s,"family":"%s","ui":%s}' \
+                "$(json_escape "$name")" "$(json_escape "$profile")" "${size:-null}" "$(json_escape "$family")" "${ui:-null}"
         done < <(chromium_profiles "$dir")
     done < <(chromium_roots)
 
@@ -138,8 +200,12 @@ cmd_list() {
             IFS=$'\t' read -r size family < <(firefox_get "$profile")
             ((first)) || printf ','
             first=0
-            printf '{"engine":"firefox","browser":"%s","path":"%s","size":%s,"family":"%s"}' \
-                "$(json_escape "$name")" "$(json_escape "$profile")" "${size:-null}" "$(json_escape "$family")"
+            local ui=""
+            if [[ -f "$profile/user.js" ]]; then
+                ui=$(sed -nE 's/^user_pref\("layout\.css\.devPixelsPerPx", *"([0-9.]+)"\);.*/\1/p' "$profile/user.js" | tail -1)
+            fi
+            printf '{"engine":"firefox","browser":"%s","path":"%s","size":%s,"family":"%s","ui":%s}' \
+                "$(json_escape "$name")" "$(json_escape "$profile")" "${size:-null}" "$(json_escape "$family")" "${ui:-null}"
         done < <(firefox_profiles "$dir")
     done < <(firefox_roots)
     printf ']\n'
@@ -174,12 +240,15 @@ chromium_set() {
 
 # set a Firefox profile: user.js, which wins over prefs.js on every start
 firefox_set() {
-    local profile=$1 size=$2 family=$3 userjs="$1/user.js"
+    local profile=$1 size=$2 family=$3 ui=$4 userjs="$1/user.js"
     local body=""
     [[ -n "$size" ]] && body+="user_pref(\"font.size.variable.x-western\", $size);"$'\n'
     [[ -n "$size" ]] && body+="user_pref(\"font.size.monospace.x-western\", $((size - 5)));"$'\n'
     [[ -n "$family" ]] && body+="user_pref(\"font.name.sans-serif.x-western\", \"$family\");"$'\n'
     [[ -n "$family" ]] && body+="user_pref(\"font.name.serif.x-western\", \"$family\");"$'\n'
+    # The address bar and the rest of the window. -1 would mean "default";
+    # a set that omits ui simply does not write the line.
+    [[ -n "$ui" ]] && body+="user_pref(\"layout.css.devPixelsPerPx\", \"$ui\");"$'\n'
     [[ -n "$body" ]] || return 0
 
     # Ours goes in one marked block, so the user's own lines are untouched and
@@ -205,9 +274,11 @@ firefox_set() {
 running_engine() {
     case "$1" in
     chromium)
-        pgrep -x chromium >/dev/null || pgrep -x google-chrome-stable >/dev/null ||
-            pgrep -x brave >/dev/null || pgrep -x microsoft-edge-stable >/dev/null ||
-            pgrep -x vivaldi-stable >/dev/null
+        # Omarchy's Chrome binary is /opt/google/chrome/chrome, so the process
+        # name is "chrome", not the Debian wrapper name google-chrome-stable.
+        pgrep -x chromium >/dev/null || pgrep -x chrome >/dev/null ||
+            pgrep -x google-chrome-stable >/dev/null || pgrep -x brave >/dev/null ||
+            pgrep -x microsoft-edge-stable >/dev/null || pgrep -x vivaldi-stable >/dev/null
         ;;
     firefox)
         pgrep -x firefox >/dev/null || pgrep -x zen-bin >/dev/null || pgrep -x zen >/dev/null || pgrep -x librewolf >/dev/null
@@ -216,16 +287,23 @@ running_engine() {
 }
 
 cmd_set() {
-    local engine=$1 payload=$2 size family profile
+    local engine=$1 payload=$2 size family ui profile
     have jq || {
         echo "browser-fonts: jq is required" >&2
         return 1
     }
     size=$(printf '%s' "$payload" | jq -r '.size // empty' 2>/dev/null)
     family=$(printf '%s' "$payload" | jq -r '.family // empty' 2>/dev/null)
+    ui=$(printf '%s' "$payload" | jq -r '.ui // empty' 2>/dev/null)
     if [[ -n "$size" ]] && ! [[ "$size" =~ ^[0-9]+$ ]] || [[ -n "$size" ]] && ((size < 6 || size > 48)); then
         echo "browser-fonts: size must be 6..48, not '$size'" >&2
         return 2
+    fi
+    if [[ -n "$ui" ]]; then
+        ui=$(normalize_ui "$ui") || {
+            echo "browser-fonts: interface scale must be 1..2.5, not '$ui'" >&2
+            return 2
+        }
     fi
 
     local changed=0 name dir
@@ -242,7 +320,7 @@ cmd_set() {
         while IFS=$'\t' read -r name dir; do
             while IFS= read -r profile; do
                 [[ -n "$profile" ]] || continue
-                firefox_set "$profile" "$size" "$family" && changed=$((changed + 1))
+                firefox_set "$profile" "$size" "$family" "$ui" && changed=$((changed + 1))
             done < <(firefox_profiles "$dir")
         done < <(firefox_roots)
         ;;
@@ -255,6 +333,14 @@ cmd_set() {
     if ((changed == 0)); then
         echo "browser-fonts: no $engine browser found" >&2
         return 1
+    fi
+    # The window scale, only when this set asked for one. A size-only set
+    # leaves an existing flags file exactly as it was.
+    if [[ "$engine" == "chromium" && -n "$ui" ]]; then
+        local name dir
+        while IFS=$'\t' read -r name dir; do
+            write_flags_scale "$(flags_file_for "$name")" "$ui" || return 1
+        done < <(chromium_roots)
     fi
     if running_engine "$engine"; then
         echo "$engine: $changed profile(s) updated; the browser is running, so it takes effect when it restarts"
