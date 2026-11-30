@@ -122,8 +122,8 @@
         "order": "top"
     },
     "cursor": {
-        "theme": "Bibata-Modern-Classic",
-        "size": 24
+        "theme": "Breeze_Light",
+        "size": 32
     },
     "icons": {
         "theme": "Tela-blue"
@@ -207,9 +207,9 @@
     "hyprland": {
         "general": {
             "gaps_in": 5,
-            "gaps_out": 5,
+            "gaps_out": 2,
             "border_size": 2,
-            "layout": "dwindle"
+            "layout": "scrolling"
         },
         "scrolling": {
             "column_width": 0.5,
@@ -230,23 +230,23 @@
             }
         },
         "animations": {
-            "enabled": true
+            "enabled": false
         },
         "render": {
-            "cm_auto_hdr": 0
+            "cm_auto_hdr": 1
         },
         "input": {
-            "sensitivity": 0,
-            "force_no_accel": true,
-            "repeat_delay": 250,
+            "sensitivity": 1,
+            "force_no_accel": false,
+            "repeat_delay": 150,
             "repeat_rate": 25,
             "kb_layout": "us",
-            "kb_variant": "alt-intl",
-            "kb_options": "",
+            "kb_variant": "",
+            "kb_options": "caps:escape",
             "kb_model": "",
             "numlock_by_default": false,
             "touchpad": {
-                "natural_scroll": false,
+                "natural_scroll": true,
                 "tap_to_click": true,
                 "disable_while_typing": true
             }
@@ -254,31 +254,100 @@
     },
     "keybinds": {
         "preset": "vim",
-        "overrides": [],
-        "custom": []
+        "overrides": [
+            {
+                "id": "browser",
+                "keys": "SUPER + SHIFT + B"
+            },
+            {
+                "id": "file-manager",
+                "keys": "SUPER + SHIFT + D"
+            },
+            {
+                "id": "maximize",
+                "keys": "SUPER + M"
+            },
+            {
+                "id": "wallpapers",
+                "keys": "SUPER + SHIFT + W"
+            },
+            {
+                "id": "swap-column-left",
+                "keys": ""
+            },
+            {
+                "id": "swap-column-right",
+                "keys": ""
+            },
+            {
+                "id": "join-column-prev",
+                "keys": ""
+            },
+            {
+                "id": "join-column-next",
+                "keys": ""
+            },
+            {
+                "id": "center-column",
+                "keys": ""
+            },
+            {
+                "id": "fit-columns",
+                "keys": ""
+            },
+            {
+                "id": "launcher",
+                "keys": "CTRL + Space"
+            },
+            {
+                "id": "clipboard-history",
+                "keys": "SUPER + SHIFT + V"
+            },
+            {
+                "id": "screenshot",
+                "keys": "SUPER + SHIFT + S"
+            },
+            {
+                "id": "lock-screen",
+                "keys": ""
+            },
+            {
+                "id": "power-menu",
+                "keys": ""
+            },
+            {
+                "id": "switch-layout",
+                "keys": ""
+            },
+            {
+                "id": "settings",
+                "keys": "SUPER + SHIFT + comma"
+            }
+        ],
+        "custom": [
+            {
+                "description": "reboot system",
+                "command": "reboot",
+                "keys": "SUPER + CTRL + ALT + R"
+            },
+            {
+                "description": "Shutdown system",
+                "command": "poweroff",
+                "keys": "SUPER + CTRL + ALT + P"
+            }
+        ]
     },
     "specials": {
         "list": [
             {
-                "id": "whatsapp",
-                "name": "WhatsApp",
-                "icon": "󰖣",
-                "color": "success",
-                "command": "orvix whatsapp",
-                "class": "^(chrome-web\\.whatsapp\\.com__-Default)$",
-                "keys": "SUPER + W",
-                "moveKeys": "SUPER + SHIFT + W",
-                "autostart": false
-            },
-            {
-                "id": "music",
-                "name": "Music",
-                "icon": "󰓇",
+                "id": "private",
+                "name": "Private",
+                "icon": "󰚩",
                 "color": "accent",
-                "command": "spotify",
-                "class": "^([Ss]potify)$",
-                "keys": "SUPER + M",
-                "moveKeys": "SUPER + SHIFT + M",
+                "command": "",
+                "class": "",
+                "keys": "SUPER + SHIFT + P",
+                "moveKeys": "CTRL + SHIFT + P",
                 "autostart": false
             }
         ]

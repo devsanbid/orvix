@@ -9,8 +9,8 @@
 # The theme and size picked in Settings > Cursor (state.json), for XWayland and
 # native Wayland; Hyprland's local/settings.lua keeps them current after login
 # ------------------------------------------------------------------------------
-_orvix_cursor_theme=Bibata-Modern-Classic
-_orvix_cursor_size=24
+_orvix_cursor_theme=Breeze_Light
+_orvix_cursor_size=32
 if command -v jq >/dev/null 2>&1 && [ -f "$HOME/.config/quickshell/state.json" ]; then
     _orvix_value="$(jq -r '.cursor.theme // empty' "$HOME/.config/quickshell/state.json" 2>/dev/null)"
     [ -n "$_orvix_value" ] && _orvix_cursor_theme="$_orvix_value"

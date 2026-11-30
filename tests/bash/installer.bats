@@ -24,8 +24,8 @@ setup() {
     # The cursor theme the theming step applies, whether or not this machine
     # has it
     export ORVIX_ICON_DIRS="$BATS_TEST_TMPDIR/icons"
-    mkdir -p "$ORVIX_ICON_DIRS/Bibata-Modern-Classic/cursors"
-    : >"$ORVIX_ICON_DIRS/Bibata-Modern-Classic/cursors/left_ptr"
+    mkdir -p "$ORVIX_ICON_DIRS/Breeze_Light/cursors"
+    : >"$ORVIX_ICON_DIRS/Breeze_Light/cursors/left_ptr"
     # Likewise the icon theme (the dry run's git clone installs nothing)
     local tela
     for tela in Tela-blue Tela-blue-dark Tela-blue-light; do
@@ -62,7 +62,9 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     assert_line "[ok] GPU links and order"
     assert_line "[ok] Orvix CLI"
     run log
-    assert_line --partial "[dry-run] yay -S --needed --noconfirm quickshell-git"
+    # Quickshell itself is in the repos now
+    assert_line --partial "[dry-run] sudo pacman -S --needed --noconfirm quickshell "
+    assert_line --partial "[dry-run] yay -S --needed --noconfirm mpvpaper"
     assert_line "[dry-run] sudo pacman -S --needed --noconfirm linux-headers nvidia-open-dkms nvidia-utils libva-nvidia-driver nvidia-prime"
     assert_line --partial "[dry-run] sudo mkinitcpio -P"
     assert_line --partial "[dry-run] stow -d $REPO -t $DRY -R quickshell"
@@ -71,9 +73,9 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     # Plain qt5ct from the repos (qt5ct-kde's KF5 deps no longer build)
     assert_line --regexp '^\[dry-run\] sudo pacman -S --needed --noconfirm .* qt5ct '
     refute_line --partial "qt5ct-kde"
-    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Classic"
-    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-size 24"
-    grep -qx "Inherits=Bibata-Modern-Classic" "$DRY/.icons/default/index.theme"
+    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light"
+    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-size 32"
+    grep -qx "Inherits=Breeze_Light" "$DRY/.icons/default/index.theme"
     # Tela with theming, fonts not asked for (cloned, its deps with the
     # theming packages), its dark version applied like Settings does
     assert_line --regexp '^\[dry-run\] git clone --depth=1 https://github.com/vinceliuice/Tela-icon-theme.git '
@@ -232,7 +234,7 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     run log
     assert_line --partial "[dry-run] yay -S --needed --noconfirm qt6ct-kde (made to fail)"
     assert_line "[dry-run] yay -S --needed --noconfirm bibata-cursor-theme"
-    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Classic"
+    assert_line "[dry-run] gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light"
 }
 
 @test "only missing packages are installed (an older install's qt5ct-kde stands for qt5ct)" {
@@ -248,7 +250,7 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     hybrid
     run install --packages terminal
     assert_success
-    assert_line --partial "[dry-run] sudo pacman -S --needed --noconfirm zsh fish ghostty tmux fastfetch"
+    assert_line --partial "[dry-run] sudo pacman -S --needed --noconfirm zsh fish starship zoxide eza fzf ghostty tmux fastfetch"
     refute_line --partial "hyprland uwsm"
 }
 

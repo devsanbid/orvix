@@ -9,6 +9,7 @@ setup() {
     SYSTEM_ICONS="$BATS_TEST_TMPDIR/usr/share/icons"
     export ORVIX_ICON_DIRS="$USER_ICONS:$HOME/.icons:$SYSTEM_ICONS"
     theme "$SYSTEM_ICONS/Bibata-Modern-Classic" name=Bibata-Modern-Classic
+    theme "$SYSTEM_ICONS/Breeze_Light" name=Breeze_Light
     theme "$SYSTEM_ICONS/breeze_cursors" name="Breeze Dark"
     theme "$SYSTEM_ICONS/Adwaita" name=Adwaita file=default
     STATE="$HOME/.config/quickshell/state.json"
@@ -59,6 +60,7 @@ orvix() { "$REPO/local/.local/bin/orvix" "$@"; }
         "Bibata-Modern-Classic	Bibata Mine	$USER_ICONS/Bibata-Modern-Classic	0	1" \
         "Both	both	$USER_ICONS/Both	1	1" \
         "breeze_cursors	Breeze Dark	$SYSTEM_ICONS/breeze_cursors	0	0" \
+        "Breeze_Light	Breeze_Light	$SYSTEM_ICONS/Breeze_Light	0	0" \
         "Adwaita	Crlf	$SYSTEM_ICONS/Adwaita	0	0" \
         "zz-plain	zz-plain	$HOME/.icons/zz-plain	0	1")"
 }
@@ -66,7 +68,7 @@ orvix() { "$REPO/local/.local/bin/orvix" "$@"; }
 @test "themes: missing icon directories and none at all" {
     export ORVIX_ICON_DIRS="$BATS_TEST_TMPDIR/nope:$SYSTEM_ICONS"
     run cursor 'cursor_themes | cut -f1'
-    assert_output "$(printf '%s\n' Adwaita Bibata-Modern-Classic breeze_cursors)"
+    assert_output "$(printf '%s\n' Adwaita Bibata-Modern-Classic breeze_cursors Breeze_Light)"
     export ORVIX_ICON_DIRS="$BATS_TEST_TMPDIR/nope"
     run cursor 'cursor_themes; cursor_json'
     assert_success
@@ -191,8 +193,8 @@ orvix() { "$REPO/local/.local/bin/orvix" "$@"; }
     jq 'del(.cursor)' "$STATE" >"$STATE.tmp" && mv "$STATE.tmp" "$STATE"
     run orvix cursor
     assert_success
-    assert_line "Theme: Bibata-Modern-Classic, size 24"
-    assert_line --regexp "^  ● Bibata-Modern-Classic +.*/usr/share/icons/Bibata-Modern-Classic$"
+    assert_line "Theme: Breeze_Light, size 32"
+    assert_line --regexp "^  ● Breeze_Light +.*/usr/share/icons/Breeze_Light$"
     assert_line --regexp "^  ○ Adwaita "
     refute_output --partial "not installed"
     jq '.cursor = {theme: "Gone", size: 32}' "$STATE" >"$STATE.tmp" && mv "$STATE.tmp" "$STATE"
@@ -211,10 +213,10 @@ orvix() { "$REPO/local/.local/bin/orvix" "$@"; }
     assert_output "breeze_cursors 48 breeze_cursors 48"
     printf '{"cursor":{"size":"big"}}' >"$STATE"
     run sh -c '. "$1"; echo "$XCURSOR_THEME $XCURSOR_SIZE"' _ "$env"
-    assert_output "Bibata-Modern-Classic 24"
+    assert_output "Breeze_Light 32"
     rm "$STATE"
     run sh -c '. "$1"; echo "$XCURSOR_THEME $XCURSOR_SIZE ${_orvix_value-unset}"' _ "$env"
-    assert_output "Bibata-Modern-Classic 24 unset"
+    assert_output "Breeze_Light 32 unset"
 }
 
 # xcur FILE NOMINAL:SIDE[:FRAMES]...: an xcursor file whose images are filled

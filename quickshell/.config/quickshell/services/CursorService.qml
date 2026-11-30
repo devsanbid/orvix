@@ -29,8 +29,8 @@ Singleton {
     // Shapes shown in the previews, as cursor-preview.py names them
     readonly property var shapes: ["default", "pointer", "text", "wait"]
 
-    readonly property string theme: StateService.get("cursor.theme", StateService.getDefault("cursor.theme", "Bibata-Modern-Classic"))
-    readonly property int size: StateService.get("cursor.size", StateService.getDefault("cursor.size", 24))
+    readonly property string theme: StateService.get("cursor.theme", StateService.getDefault("cursor.theme", "Breeze_Light"))
+    readonly property int size: StateService.get("cursor.size", StateService.getDefault("cursor.size", 32))
 
     // Installed themes: [{ id, name, path, hyprcursor, removable }], sorted
     // by name

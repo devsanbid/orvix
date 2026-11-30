@@ -46,8 +46,8 @@
 # =============================================================================
 
 # shellcheck disable=SC2034 # read by commands/cursor.sh
-CURSOR_DEFAULT_THEME="Bibata-Modern-Classic"
-CURSOR_DEFAULT_SIZE=24
+CURSOR_DEFAULT_THEME="Breeze_Light"
+CURSOR_DEFAULT_SIZE=32
 
 # ini_set FILE SECTION KEY VALUE: sets KEY in [SECTION] (added when
 # missing) of an existing file, through links (stowed files); 0 when the file

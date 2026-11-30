@@ -7,6 +7,9 @@
 # =============================================================================
 
 QUICKSHELL_PACKAGES=(
+    # QuickShell itself (extra; the AUR quickshell-git conflicts with it)
+    "quickshell"
+
     # Qt6 Dependencies
     "qt6-base"        # Qt6 base
     "qt6-declarative" # QML support
@@ -15,6 +18,15 @@ QUICKSHELL_PACKAGES=(
 
     # Additional Qt6 modules
     "qt6-imageformats" # Additional image formats
+
+    # Battery (services/BatteryService.qml, Quickshell.Services.UPower)
+    "upower"
+
+    # Browser history (scripts/browser-history.sh reads the profiles)
+    "sqlite"
+
+    # Wallpaper colors (scripts/wallpaper-colors.py, auto theme)
+    "python-pillow"
 
     # Dialogs
     "zenity" # File picker for adding wallpapers
@@ -51,9 +63,6 @@ QUICKSHELL_PACKAGES=(
 
 # AUR packages
 QUICKSHELL_AUR_PACKAGES=(
-    # QuickShell
-    "quickshell-git" # QuickShell shell framework
-
     # Video wallpapers (scripts/wallpaper-set.sh)
     "mpvpaper"
 )

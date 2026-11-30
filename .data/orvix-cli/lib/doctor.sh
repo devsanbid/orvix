@@ -57,7 +57,7 @@ _doctor_hyprland() {
 
 _doctor_shell() {
     if ! _doctor_has quickshell; then
-        _doctor_row fail quickshell "Quickshell" "Not installed: no bar, launcher or Settings" "yay -S quickshell-git"
+        _doctor_row fail quickshell "Quickshell" "Not installed: no bar, launcher or Settings" "sudo pacman -S quickshell"
         return
     fi
     if pgrep -x quickshell >/dev/null 2>&1; then

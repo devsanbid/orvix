@@ -20,6 +20,7 @@ THEMING_PACKAGES=(
     "breeze"        # KDE Breeze theme
     "breeze5"       # Breeze QT5 theme
     "breeze-gtk"    # Breeze GTK theme
+    "breeze-cursors" # Breeze_Light, the default cursor (state.json)
     "adw-gtk-theme" # adw-gtk3 theme (GTK3 port of libadwaita, supports @define-color)
 
     # Material You color generation
