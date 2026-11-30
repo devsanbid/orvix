@@ -40,13 +40,13 @@
         "applyQtColors": true
     },
     "wallpaper": {
-        "current": "~/.local/wallpapers/themes/gruvbox/07. Greenify.jpg",
+        "current": "~/.local/wallpapers/07. Greenify.jpg",
         "dynamic": true,
         "favorites": [],
         "pickerPosition": "bottom",
-        "pickerFilter": "all",
-        "transition": "fade",
-        "transitionSpeed": "normal",
+        "pickerFilter": "favorites",
+        "transition": "random",
+        "transitionSpeed": "slow",
         "pauseCovered": true,
         "pauseLocked": true,
         "pauseOnBattery": null,
@@ -61,32 +61,32 @@
         "show": true,
         "settingsTab": "style",
         "autoHide": false,
-        "height": 33,
+        "height": 35,
         "style": "docked-corners",
         "position": "top",
         "margin": 8,
         "attachPopups": true,
         "centerStyle": "clock",
-        "showMedia": true,
+        "showMedia": false,
         "showSystem": false,
         "showWeather": false,
         "showNotifications": true,
         "launcher": {
             "style": "logo",
-            "icon": "orvix",
+            "icon": "distro",
             "animate": true,
             "rightClick": "actions",
             "middleClick": "clipboard"
         },
         "workspaces": {
-            "style": "pills",
+            "style": "icons",
             "count": 10,
             "hideEmpty": false,
             "scroll": true
         },
         "tray": {
             "style": "drawer",
-            "open": false,
+            "open": true,
             "pinned": [],
             "hidden": [],
             "order": [],
@@ -118,7 +118,7 @@
         "rankByUsage": true,
         "rows": 7,
         "style": "spotlight",
-        "position": "bottom",
+        "position": "center",
         "order": "top"
     },
     "cursor": {
@@ -130,13 +130,13 @@
     },
     "dashboard": {
         "visualizer": true,
-        "coverBackdrop": true,
-        "lyrics": false,
+        "coverBackdrop": false,
+        "lyrics": true,
         "showGif": true,
         "gif": "",
         "hiddenTabs": [],
         "defaultTab": "overview",
-        "overviewLayout": "classic",
+        "overviewLayout": "focus",
         "swipeTabs": true,
         "holidays": "auto"
     },
@@ -164,9 +164,9 @@
         "iconLarge": 35
     },
     "animations": {
-        "short": 100,
-        "normal": 200,
-        "long": 400,
+        "short": 60,
+        "normal": 120,
+        "long": 250,
         "themeTransition": true,
         "themeTransitionLength": "medium"
     },
@@ -192,10 +192,10 @@
         "timeout": 5000,
         "spacing": 10,
         "maxPopups": 4,
-        "dnd": false
+        "dnd": true
     },
     "idle": {
-        "caffeine": false,
+        "caffeine": true,
         "dpmsEnabled": true,
         "mediaInhibit": true,
         "lockTimeout": 600,
@@ -372,7 +372,7 @@
         "layout": "center"
     },
     "osd": {
-        "style": "attached",
+        "style": "pill",
         "position": "bottom",
         "monitor": "focused",
         "timeout": 1500,
@@ -384,7 +384,7 @@
         "tiling": true
     },
     "audio": {
-        "maxVolume": 100
+        "maxVolume": 150
     },
     "brightness": {
         "target": "focused",
@@ -401,14 +401,16 @@
     },
     "screenshot": {
         "mode": "region",
-        "action": "save",
+        "action": "copy",
         "folder": "",
         "filename": "Screenshot_%Y-%m-%d_%H-%M-%S",
         "colorFormat": "hex",
-        "ocrLanguages": ["eng"],
-        "guides": true,
-        "hints": true,
-        "animations": true,
+        "ocrLanguages": [
+            "eng"
+        ],
+        "guides": false,
+        "hints": false,
+        "animations": false,
         "dim": 60
     },
     "settings": {

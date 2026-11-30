@@ -742,9 +742,11 @@ Singleton {
         // script as its arguments
         command: ["bash", "-c", `
             if ! command -v zenity >/dev/null; then
-                notify-send "$6" "$7"
-                echo "cancelled"
-                exit 0
+                # The exact command, not just "install zenity": a fresh install
+                # that skipped the quickshell category had no way to know which
+                # package to ask for.
+                notify-send -a Settings "$6" "$7: sudo pacman -S zenity"
+                exit 12
             fi
             if [ "$2" = folder ]; then
                 picked=$(zenity --file-selection --directory --title="$4" --filename="$HOME/")

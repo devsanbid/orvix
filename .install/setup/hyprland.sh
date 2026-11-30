@@ -230,6 +230,19 @@ setup_wallpapers() {
     file_count=$(find "$WALLPAPERS_DIR" -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp' -o -name '*.gif' \) 2>/dev/null | wc -l)
 
     if [[ "$file_count" -eq 0 ]]; then
+        # The default wallpapers the look ships with, so a first login has the
+        # same wallpaper as the project's screenshots. The user's own library
+        # is never overwritten: only an empty folder is filled.
+        if [[ -d "$WALLPAPERS_DATA/library" ]]; then
+            local f
+            for f in "$WALLPAPERS_DATA/library"/*; do
+                [[ -f "$f" ]] || continue
+                # No overwrite: a wallpaper the user already has wins
+                [[ -f "$WALLPAPERS_DIR/$(basename "$f")" ]] && continue
+                cp "$f" "$WALLPAPERS_DIR/"
+            done
+            log_info "  Default wallpapers copied from .data/wallpapers/library"
+        fi
         if [[ -d "$WALLPAPERS_DATA/themes" ]]; then
             # Theme wallpaper folders (themes/{name}/orvix-{name}-{scene}.jpg,
             # made by .data/wallpapers/generator/generate.py). Only there:

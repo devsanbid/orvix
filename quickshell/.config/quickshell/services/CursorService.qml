@@ -217,6 +217,7 @@ Singleton {
 
         command: ["bash", "-c", `
             if ! command -v zenity >/dev/null; then
+                # sudo pacman -S zenity is the fix; say it
                 notify-send "$4" "$5"
                 exit 10
             fi

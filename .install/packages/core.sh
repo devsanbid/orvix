@@ -26,6 +26,12 @@ CORE_PACKAGES=(
     # Display & Wallpaper
     "awww" # Wallpaper daemon for Wayland
 
+    # File dialogs. The shell's own pickers (wallpapers, cursors, icon themes,
+    # the screenshot folder) run zenity: without it the button does nothing but
+    # say so. It is here, in core, so it is installed even when the quickshell
+    # category is skipped on a re-run.
+    "zenity"
+
     # XDG & Portal
     "xdg-desktop-portal-hyprland" # Portal for Hyprland
     "xdg-desktop-portal-gtk"      # Portal for Gtk
