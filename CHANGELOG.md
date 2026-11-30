@@ -114,6 +114,10 @@ with the rename.
   and custom shortcuts, the private special workspace and the `Breeze_Light` 32
   cursor are the defaults a new `state.json` gets; existing installs keep their
   own state.
+- **The shipped look matches the desktop.** A new `state.json` starts in auto
+  (Material You) theme mode on gruvbox, with the *07. Greenify* wallpaper and
+  the `CaskaydiaCove NF` typography at 17/20/21 and 24/28/35 icons. The first
+  login looks like this machine instead of tokyonight at the old sizes.
 - Omarchy bar widgets on Orvix's bar open their panel when the icon is clicked. The icon sits a little under the bar's own glyphs, and the widget and its panel use Orvix's palette.
 - ThemeService no longer runs the GTK theme switch twice when it writes colors
   from a palette, and each GTK/Qt apply step can be turned off independently.

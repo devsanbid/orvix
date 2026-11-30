@@ -32,15 +32,15 @@
         "names": []
     },
     "theme": {
-        "name": "tokyonight",
-        "mode": "preset",
+        "name": "gruvbox",
+        "mode": "auto",
         "scheme": "dark",
         "applyGtkTheme": true,
         "applyGtkColors": true,
         "applyQtColors": true
     },
     "wallpaper": {
-        "current": "~/.local/wallpapers/themes/tokyonight/orvix-tokyonight-contour.jpg",
+        "current": "~/.local/wallpapers/themes/gruvbox/07. Greenify.jpg",
         "dynamic": true,
         "favorites": [],
         "pickerPosition": "bottom",
@@ -155,13 +155,13 @@
         "padding": 6
     },
     "typography": {
-        "font": "CaskaydiaCove Nerd Font",
-        "sizeSmall": 12,
-        "sizeNormal": 14,
-        "sizeLarge": 16,
-        "iconSmall": 18,
-        "icon": 22,
-        "iconLarge": 28
+        "font": "CaskaydiaCove NF",
+        "sizeSmall": 17,
+        "sizeNormal": 20,
+        "sizeLarge": 21,
+        "iconSmall": 24,
+        "icon": 28,
+        "iconLarge": 35
     },
     "animations": {
         "short": 100,

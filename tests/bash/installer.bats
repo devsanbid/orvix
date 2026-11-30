@@ -92,6 +92,14 @@ log() { cat "$DRY"/.cache/orvix/install-*.log; }
     # only when NVIDIA renders)
     refute grep -qE '^[[:space:]]*hl\.env\("(LIBVA_DRIVER_NAME|__GLX_VENDOR_LIBRARY_NAME)"' "$DRY/.config/hypr/local/extra_environment.lua"
     refute grep -q '^export' "$DRY/.config/uwsm/env.d/global_hardware.sh"
+    # The shipped theme, font and wallpaper are the desktop's own look
+    assert_equal "$(jq -c '.theme | {name, mode, scheme}' "$state")" '{"name":"gruvbox","mode":"auto","scheme":"dark"}'
+    assert_equal "$(jq -c '[.typography.font, .typography.sizeSmall, .typography.sizeNormal, .typography.sizeLarge, .typography.iconSmall, .typography.icon, .typography.iconLarge]' "$state")" '["CaskaydiaCove NF",17,20,21,24,28,35]'
+    local wallpaper
+    wallpaper="$(jq -r '.wallpaper.current' "$state" | sed "s|^~|$DRY|")"
+    assert [ -f "$wallpaper" ]
+    assert [ -f "$DRY/.local/wallpapers/themes/gruvbox/07. Greenify.jpg" ]
+    assert_equal "$wallpaper" "$DRY/.local/wallpapers/themes/gruvbox/07. Greenify.jpg"
     # Theme wallpapers only in their theme's folder, none in the library root
     assert [ -f "$DRY/.local/wallpapers/themes/tokyonight/orvix-tokyonight-contour.jpg" ]
     refute compgen -G "$DRY/.local/wallpapers/*.jpg"
