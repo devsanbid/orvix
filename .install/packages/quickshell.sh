@@ -59,6 +59,11 @@ QUICKSHELL_PACKAGES=(
     "tesseract"          # OCR: copies the text in a screenshot selection
     "tesseract-data-eng" # English for tesseract
     "tesseract-data-por" # Portuguese for tesseract
+
+    # Disposable sandbox (scripts/sandbox.sh, Settings › System › Sandbox).
+    # qemu-desktop is the smallest package that ships qemu-system-x86_64 and
+    # qemu-img; without them "Start Sandbox" fails with "is not installed".
+    "qemu-desktop"
 )
 
 # AUR packages

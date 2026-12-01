@@ -34,7 +34,16 @@ set -u
 
 STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/orvix/sandbox"
 BASE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/orvix/sandbox"
-BASE_IMAGE="${ORVIX_SANDBOX_BASE:-$BASE_DIR/base.qcow2}"
+# The system image: an Arch desktop with XFCE. It is the same file for every
+# user of the plugin, which is why it has the project's name rather than a
+# generic "base.qcow2".
+BASE_IMAGE="${ORVIX_SANDBOX_BASE:-$BASE_DIR/orvix-sandbox-sys.qcow2}"
+# An install from before the rename kept base.qcow2. Moving it is the only
+# write this script ever does outside a session directory, and only when the
+# new name is absent.
+if [[ -z "${ORVIX_SANDBOX_BASE:-}" && ! -f "$BASE_IMAGE" && -f "$BASE_DIR/base.qcow2" ]]; then
+    mv "$BASE_DIR/base.qcow2" "$BASE_IMAGE" 2>/dev/null || true
+fi
 BASE_URL="${ORVIX_SANDBOX_BASE_URL:-}"
 QEMU="${ORVIX_SANDBOX_QEMU:-qemu-system-x86_64}"
 QEMU_IMG="${ORVIX_SANDBOX_QEMU_IMG:-qemu-img}"

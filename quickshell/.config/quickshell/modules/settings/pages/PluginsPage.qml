@@ -5,6 +5,7 @@ import qs.config
 import qs.services
 import "../rows/"
 import "../../../components/"
+import "../../plugin/"
 
 // Settings › Plugins: the Orvix store, and Omarchy's plugins when Omarchy is
 // installed.
@@ -154,6 +155,13 @@ ColumnLayout {
                 visible: pluginGroup.modelData.homepage !== ""
                 label: I18n.tr("Repository")
                 value: pluginGroup.modelData.homepage
+            }
+
+            // The plugin's own settings page, when it ships one and is
+            // enabled (modules/plugin/PluginSettings.qml).
+            PluginSettings {
+                Layout.fillWidth: true
+                plugin: pluginGroup.modelData
             }
         }
     }

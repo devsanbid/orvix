@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox",
+  "name": "Disposable Sandbox",
+  "version": "1.0.0",
+  "description": "A separate Linux desktop in a virtual machine, fresh every session. Install apps, download files and run anything: ending the session destroys all of it. Needs about 12 GB of free disk the first time.",
+  "author": "devsanbid",
+  "license": "MIT",
+  "homepage": "https://github.com/devsanbid/orvix",
+  "repository": "https://github.com/devsanbid/orvix",
+  "kinds": [
+    "settings"
+  ],
+  "entryPoints": {
+    "settings": "config/Settings.qml"
+  },
+  "requires": {
+    "commands": [
+      "bash",
+      "qemu-system-x86_64",
+      "qemu-img",
+      "curl"
+    ]
+  },
+  "permissions": [
+    "commands:run",
+    "files:write",
+    "network"
+  ],
+  "enabled": false,
+  "settings": {
+    "memoryMB": 4096,
+    "cpus": 4,
+    "diskGB": 20,
+    "shutdownTimeout": 45
+  }
+}

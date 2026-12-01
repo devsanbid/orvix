@@ -27,14 +27,14 @@ Item {
     // as soon as the QML exists, so a binding would go blank.
     readonly property string script: String(PluginBridge.dir) + "/bin/speedup-browser-startup.sh"
 
-    // "running", "stopped" or "" until the first read
-    property string state: ""
-    // The browser it is keeping warm, from `status`
-    property string browser: ""
-    property int windows: 0
-    property bool available: true
-    // Why it isn't running when it should be (no supported browser)
-    property string note: ""
+    // The state lives in BrowserSpeedup (the plugin's singleton) so the bar
+    // widget and the settings page see the same thing. These are aliases, not
+    // copies: a copy drifts the moment one side refreshes.
+    property alias state: BrowserSpeedup.state
+    property alias browser: BrowserSpeedup.browser
+    property alias windows: BrowserSpeedup.windows
+    property alias available: BrowserSpeedup.available
+    property alias note: BrowserSpeedup.note
 
     readonly property bool running: state === "running"
 
