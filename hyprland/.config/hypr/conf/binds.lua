@@ -203,4 +203,68 @@ hl.define_submap("passthru", function()
     hl.bind("SUPER + F12", hl.dsp.submap("reset"))
 end)
 
+-- The sandbox has to receive its own keys.
+--
+-- Hyprland handles a bind before the focused window sees the key, and this
+-- build (0.57.2) has no per-window "ignore keybinds" rule: no no_keybinds or
+-- ignore_keybinds string exists in the binary. A submap is the only
+-- mechanism, and SUPER+F12 has to be remembered. So the submap follows the
+-- focused window: a QEMU window named orvix-sandbox means keys go to the
+-- guest, anything else means they come back to the host.
+--
+-- It is tied to the window, not to the sandbox's own state, so a VM that
+-- crashed or was killed leaves no submap behind either.
+local SANDBOX_CLASS = "orvix-sandbox"
+
+local function is_sandbox(window)
+    if type(window) ~= "table" then
+        return false
+    end
+    local class = window.class or window.initial_class or ""
+    local title = window.title or ""
+    return class == "qemu" and title:find(SANDBOX_CLASS, 1, true) ~= nil
+end
+
+-- The sandbox has to receive its own keys.
+--
+-- Hyprland handles a bind before the focused window sees the key, and this
+-- build (0.57.2) has no per-window "ignore keybinds" rule: neither no_keybinds
+-- nor ignore_keybinds exists in the binary. A submap is the only mechanism,
+-- and SUPER+F12 is easy to forget. So the submap follows the focused window:
+-- a QEMU window titled orvix-sandbox means the keys go to the guest, anything
+-- else means they come back to the host.
+--
+-- The callback's argument is userdata with readable properties (class,
+-- initial_class, title, address), not a table -- `w.class` works, `w:class()`
+-- does not.
+--
+-- It follows the window rather than the sandbox's own state, so a VM that
+-- crashed or was killed leaves no submap behind either.
+local SANDBOX_TITLE = "orvix-sandbox"
+
+local function is_sandbox_window(w)
+    if w == nil then
+        return false
+    end
+    local got_class, class = pcall(function() return w.class end)
+    local got_title, title = pcall(function() return w.title end)
+    if not got_class or not got_title then
+        return false
+    end
+    return tostring(class or "") == "qemu" and tostring(title or ""):find(SANDBOX_TITLE, 1, true) ~= nil
+end
+
+hl.on("window.active", function(w)
+    hl.dispatch(hl.dsp.submap(is_sandbox_window(w) and "passthru" or "reset"))
+end)
+
+-- A sandbox that closes while it has the keys would leave the host with no
+-- binds at all: nothing in passthru but SUPER+F12, and no window to focus out
+-- of. Closing one steps back to the host's keys.
+hl.on("window.close", function(w)
+    if is_sandbox_window(w) then
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+end)
+
 return M
