@@ -3,6 +3,7 @@
 # they exercise the overlay lifecycle, which is what the guarantee rests on:
 # a fresh overlay each time, the base never modified, and nothing left behind.
 
+# shellcheck disable=SC2030,SC2031 # @bats runs each test in its own subshell
 load helpers
 
 setup() {
@@ -152,4 +153,32 @@ start_hold() {
     echo "$output" | jq -e '.running == false'
     echo "$output" | jq -e --arg b "$BASE" '.base == $b'
     echo "$output" | jq -e '.base_present == true'
+}
+
+@test "start: the overlay is never smaller than the base it backs" {
+    # A base larger than --disk used to make a smaller overlay, which hides
+    # the end of the disk: the partition table describes a root partition out
+    # there, the kernel cannot find it, and the guest drops to an emergency
+    # shell with "PARTUUID ... not found". Seen with a 30 GiB image and the
+    # 20 GiB default.
+    local big="$BATS_TEST_TMPDIR/big.qcow2" dir
+    qemu-img create -q -f qcow2 "$big" 30G
+    export ORVIX_SANDBOX_BASE="$big"
+    dir=$(sb start --hold --disk 20) || return 1
+    [ -f "$dir/overlay.qcow2" ]
+    local base_gb overlay_gb
+    base_gb=$(qemu-img info --output=json "$big" | tr -d '\n' | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+    overlay_gb=$(qemu-img info --output=json "$dir/overlay.qcow2" | tr -d '\n' | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+    (( overlay_gb >= base_gb ))
+}
+
+@test "start: a --disk larger than the base is kept" {
+    local big="$BATS_TEST_TMPDIR/big2.qcow2" dir
+    qemu-img create -q -f qcow2 "$big" 2G
+    export ORVIX_SANDBOX_BASE="$big"
+    dir=$(sb start --hold --disk 8) || return 1
+    local gb
+    gb=$(qemu-img info --output=json "$dir/overlay.qcow2" | tr -d '\n' | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+    # 8 GiB, not clamped down to the base's 2
+    (( gb >= 8 * 1024 * 1024 * 1024 ))
 }

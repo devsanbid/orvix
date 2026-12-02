@@ -156,6 +156,60 @@ check_base() {
     return 0
 }
 
+# 1 when the image uses a GPT partition table, which means it expects UEFI.
+# SeaBIOS cannot read one, and boots to "Booting from Hard Disk..." and then
+# nothing -- what the Arch image did before this existed.
+base_is_uefi() {
+    local img=$1 out
+    [[ -f "$img" ]] || return 1
+    out=$(mktemp) || return 1
+    if qemu-img dd -f qcow2 -O raw if="$img" of="$out" bs=512 count=2 2>/dev/null; then
+        # "EFI PART" at offset 512
+        if [[ "$(xxd -p -s 512 -l 8 "$out" 2>/dev/null)" == "4546492050415254" ]]; then
+            rm -f "$out"
+            return 0
+        fi
+    fi
+    rm -f "$out"
+    return 1
+}
+
+# The base image's virtual size in whole GiB, rounded up. Used so an overlay
+# is never smaller than the disk it is a window onto.
+base_size_gb() {
+    local img=$1 bytes
+    bytes=$("$QEMU_IMG" info --output=json "$img" 2>/dev/null |
+        tr -d '\n' | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+    [[ -n "$bytes" ]] || return 1
+    echo $(((bytes + 1073741823) / 1073741824))
+}
+
+# The UEFI firmware, when it is installed. Empty means SeaBIOS, which is what
+# an MBR image with a bootloader on it wants.
+uefi_firmware() {
+    local f
+    for f in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE_4M.fd \
+        /usr/share/edk2/x64/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.fd; do
+        [[ -f "$f" ]] && {
+            echo "$f"
+            return 0
+        }
+    done
+    return 1
+}
+
+uefi_vars_template() {
+    local f
+    for f in /usr/share/edk2/x64/OVMF_VARS.4m.fd /usr/share/OVMF/OVMF_VARS_4M.fd \
+        /usr/share/edk2/x64/OVMF_VARS.fd /usr/share/OVMF/OVMF_VARS.fd; do
+        [[ -f "$f" ]] && {
+            echo "$f"
+            return 0
+        }
+    done
+    return 1
+}
+
 # 1 when the image looks bootable: an MBR/GPT signature, or an ext4
 # superblock with a kernel in /boot (which a direct-kernel boot could use).
 base_has_bootloader() {
@@ -236,6 +290,19 @@ cmd_start() {
 
     # Brand new overlay, every time. No condition, no reuse: qemu-img create
     # fails rather than overwriting, and the directory is new anyway.
+    #
+    # Its size is the base's, never a separate number. An overlay smaller than
+    # its backing file hides the end of the disk: the partition table still
+    # describes a root partition out there, the kernel cannot find it, and the
+    # guest drops to an emergency shell with "PARTUUID ... not found". A bigger
+    # one is fine (the extra space is simply unpartitioned), so --disk only
+    # ever raises it.
+    local base_gb
+    base_gb=$(base_size_gb "$BASE_IMAGE") || {
+        rm -rf "$dir"
+        die "cannot read the size of $BASE_IMAGE"
+    }
+    ((disk < base_gb)) && disk=$base_gb
     if ! "$QEMU_IMG" create -q -f qcow2 -F qcow2 -b "$BASE_IMAGE" "$dir/overlay.qcow2" "${disk}G"; then
         rm -rf "$dir"
         die "cannot create the session overlay"
@@ -261,17 +328,54 @@ cmd_start() {
         $((0x$(od -An -N1 -tx1 /dev/urandom | tr -d ' '))) \
         $((0x$(od -An -N1 -tx1 /dev/urandom | tr -d ' '))))
 
+    # UEFI when the image needs it. A GPT image under SeaBIOS prints
+    # "Booting from Hard Disk..." and stops, with no hint why.
+    local firmware=() uefi=0
+    if base_is_uefi "$BASE_IMAGE"; then
+        local code vars
+        code=$(uefi_firmware) || code=""
+        vars=$(uefi_vars_template) || vars=""
+        if [[ -z "$code" || -z "$vars" ]]; then
+            echo "sandbox: $BASE_IMAGE is a UEFI (GPT) image but no OVMF firmware is installed" >&2
+            echo "sandbox: pacman -S edk2-ovmf, or use an MBR image" >&2
+            rm -rf "$dir"
+            exit 1
+        fi
+        # A private copy of the variable store per session: the firmware
+        # writes boot entries, and sharing one across sessions would leak
+        # state from one session into the next.
+        cp "$vars" "$dir/vars.fd" || {
+            rm -rf "$dir"
+            die "cannot create a UEFI variable store"
+        }
+        firmware=(
+            -drive "if=pflash,format=raw,readonly=on,file=$code"
+            -drive "if=pflash,format=raw,file=$dir/vars.fd"
+        )
+        uefi=1
+    fi
+    # Recorded for `status` and for anyone reading a stuck session later
+    set_meta "$dir" uefi "$uefi" 2>/dev/null || true
+
     # shellcheck disable=SC2054 # the commas are inside qemu's own arguments
     local args=(
         -name "orvix-sandbox"
         -machine q35,accel=kvm
+        "${firmware[@]}"
         -cpu host
         -smp "$cpus"
         -m "$mem"
         # Only the overlay is attached. The base is its backing file and is
         # never a drive of its own: a guest that could see both could write
         # to the base, which is exactly what must not happen.
-        -drive "file=$dir/overlay.qcow2,if=virtio,format=qcow2,cache=writeback,discard=unmap"
+        # The disk as an explicit virtio-blk-pci device, not if=virtio.
+        # On a q35 machine if=virtio picks an IDE/SCSI path for the first
+        # drive, which the guest's initramfs does not look at: the kernel then
+        # waits for /dev/disk/by-partuuid/<root> that never appears and drops
+        # to an emergency shell. An explicit virtio-blk-pci is what the images
+        # are built for.
+        -drive "file=$dir/overlay.qcow2,if=none,id=disk0,format=qcow2,cache=writeback,discard=unmap"
+        -device "virtio-blk-pci,drive=disk0,bootindex=0"
         -netdev "user,id=net0,restrict=off"
         -device "virtio-net-pci,netdev=net0,mac=$mac"
         -device virtio-rng-pci
